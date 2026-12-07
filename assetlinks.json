@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.osz_notification_delegation"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "online.flashpedidos.twa",
+      "sha256_cert_fingerprints": [
+        "F5:82:32:CE:32:08:01:04:06:72:0D:13:E7:88:DB:39:E2:E9:B5:5A:6E:F5:5C:28:D1:98:FE:76:14:FC:CB:5B"
+      ]
+    }
+  }
+]

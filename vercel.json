@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" },
+    { "source": "/assetlinks.json", "destination": "/assetlinks.json" },
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/painel", "destination": "/painel.html" },
+    { "source": "/painel.html", "destination": "/painel.html" },
+    { "source": "/manifest.json", "destination": "/manifest.json" },
+    { "source": "/sw.js", "destination": "/sw.js" },
+    { "source": "/toque.mp3", "destination": "/toque.mp3" },
+    { "source": "/GestorFlashPedidos.apk", "destination": "/GestorFlashPedidos.apk" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin.html", "destination": "/admin.html" },
+    { "source": "/admin.js", "destination": "/admin.js" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/login.html", "destination": "/login.html" },
+    { "source": "/logo.png", "destination": "/logo.png" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
