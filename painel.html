@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0066FF">
+<meta name="application-name" content="Gestor Flash Pedidos">
+<meta name="apple-mobile-web-app-title" content="Gestor Flash Pedidos">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="manifest" href="/manifest.json">
+<title>Gestor Flash Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f7fb;
+    --ink: #0f172a;
+    --brand-blue: #0066FF;
+    --brand-blue-dark: #0052CC;
+    --brand-grad: linear-gradient(135deg, #0066FF 0%, #0052CC 100%);
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  .field { width: 100%; background: #f8fafc; border: 1.5px solid #dbe3ef; border-radius: .9rem; padding: .8rem 1rem; font-size: 14px; font-weight: 500; color: var(--ink); transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease; }
+  .field:focus { background: #fff; outline: none; border-color: var(--brand-blue); box-shadow: 0 0 0 3px rgba(0, 102, 255, .14); }
+  .btn { display: block; width: 100%; border-radius: 1rem; padding: .95rem 1.1rem; font-weight: 800; font-size: .95rem; text-align: center; transition: transform .15s ease, box-shadow .2s ease, opacity .18s ease, background-color .18s ease; }
+  .btn:hover { opacity: .95; }
+  .btn:active { transform: scale(0.985); }
+  .hidden-input { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .bg-petroleum { background: var(--brand-grad); color: #fff; box-shadow: 0 10px 24px -10px rgba(0, 102, 255, 0.50); }
+  .fp-hero { background: linear-gradient(135deg, #0066FF 0%, #0052CC 100%); }
+  .glass-overlay { background: radial-gradient(circle at top, rgba(0, 102, 255, 0.30), rgba(7, 18, 42, 0.88)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .glass-modal { background: #ffffff; border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 28px 70px -16px rgba(4, 17, 45, 0.48), 0 0 0 1px rgba(0, 102, 255, 0.08); }
+  .modal-enter { animation: modalPop .25s cubic-bezier(0.16, 1, 0.3, 1); }
+  .premium-card { background: #fff; border-radius: 1.5rem; padding: 1.35rem; border: 1px solid rgba(0, 82, 204, 0.08); box-shadow: 0 10px 30px -14px rgba(0, 62, 165, 0.10), 0 2px 6px rgba(15, 23, 42, 0.03); }
+  .prod-card { position: relative; background: #fff; border-radius: 1.25rem; padding: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 16px rgba(15, 23, 42, .04); }
+  .prod-card.destaque { border: 2px solid var(--brand-blue); padding-top: 38px; }
+  .badge-destaque { position: absolute; top: 10px; left: 16px; background: var(--brand-blue); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 12px; border-radius: 999px; text-transform: uppercase; }
+  .day-btn { flex: 1; padding: 10px 0; border-radius: 12px; font-size: 11px; font-weight: 800; border: 1.5px solid #dbe3ef; background: #f8fafc; color: #64748b; transition: .15s; }
+  .day-btn.active { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); box-shadow: 0 6px 14px -6px rgba(0, 102, 255, .55); }
+  .drag-handle { touch-action: none; }
+  .crop-stage { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .crop-stage:active { cursor: grabbing; }
+  .pedido-tocando { border: 2px solid #ea1d2c !important; background: #fff5f5 !important; animation: pulseBorder 1.2s infinite; }
+  .qr-frame { position: relative; background: #ffffff; border-radius: 1.5rem; padding: 14px; border: 1px solid #dbeafe; box-shadow: 0 12px 32px -12px rgba(0, 102, 255, 0.16); }
+  .qr-corner { position: absolute; width: 18px; height: 18px; border-color: #0066FF; border-style: solid; pointer-events: none; }
+  .qr-tl { top: 8px; left: 8px; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+  .qr-tr { top: 8px; right: 8px; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+  .qr-bl { bottom: 8px; left: 8px; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+  .qr-br { bottom: 8px; right: 8px; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+  @keyframes pulseBorder { 0%, 100% { box-shadow: 0 0 0 0 rgba(234,29,44,.45); } 50% { box-shadow: 0 0 0 8px rgba(234,29,44,0); } }
+  @keyframes modalPop { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+</style>
+</head>
+<body>
+
+<!-- ALERTA FIXO NO TOPO QUANDO HÁ PEDIDO TOCANDO -->
+<div id="alerta-topo-tocando" class="hidden fixed inset-x-0 top-0 z-[95] bg-red-600 text-white px-4 py-3.5 shadow-2xl items-center justify-between gap-3 cursor-pointer">
+  <div class="flex items-center gap-2.5 min-w-0">
+    <span class="text-2xl animate-bounce">🚨</span>
+    <div class="min-w-0">
+      <p class="font-black text-sm uppercase leading-tight">Novo pedido tocando!</p>
+      <p class="text-[11px] text-red-100 truncate">Toque aqui para abrir a Central de Pedidos e imprimir</p>
+    </div>
+  </div>
+  <span class="rounded-xl bg-white px-3.5 py-1.5 text-xs font-black text-red-600 shrink-0 shadow">VER AGORA</span>
+</div>
+
+<!-- MODAL DICAS DO BALCÃO -->
+<div id="modal-dicas-balcao" class="fixed inset-0 z-[93] hidden items-center justify-center p-4 glass-overlay">
+  <div class="modal-enter relative w-full max-w-sm overflow-hidden rounded-[2rem] glass-modal shadow-2xl">
+    <div class="h-1.5 w-full bg-[#0066FF]"></div>
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-3">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#0066FF]">📡 Dicas do Balcão</span>
+        <button type="button" id="btn-fechar-dicas-x" class="h-8 w-8 rounded-full bg-slate-100 text-sm font-bold text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition">✕</button>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-950">Deixe sua loja pronta para faturar</h3>
+      <div class="mt-3 space-y-2.5 text-xs text-slate-600 leading-relaxed">
+        <div class="rounded-xl bg-[#f5f9ff] p-3 border border-blue-100/80">
+          <p class="font-extrabold text-slate-900">📱 No Celular (App Gestor Flash Pedidos):</p>
+          <p class="mt-0.5">Toque em <strong>Permitir notificações</strong> e mantenha o aplicativo <strong>aberto em segundo plano</strong> (não arraste para fechar nas abas) para a sirene tocar na hora que cair pedido.</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 p-3 border border-slate-200/80">
+          <p class="font-extrabold text-slate-900">💻 No Computador (Caixa / Balcão):</p>
+          <p class="mt-0.5">Não precisa baixar nada — basta entrar com seu PIN e deixar a aba aberta durante todo o expediente.</p>
+        </div>
+        <div class="rounded-xl bg-emerald-50/80 p-3 border border-emerald-200">
+          <p class="font-extrabold text-emerald-950">👀 Olho no movimento:</p>
+          <p class="mt-0.5 text-emerald-900">Com a loja aberta, acompanhe a Central de Pedidos para confirmar e imprimir cada venda em tempo real.</p>
+        </div>
+      </div>
+      <button type="button" id="btn-entendi-dicas" class="btn mt-5 bg-petroleum !text-sm">Entendi</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE PERMISSÃO DE NOTIFICAÇÕES E SOM 24H -->
+<div id="modal-permissao-push" class="fixed inset-0 z-[92] hidden items-center justify-center p-4 glass-overlay">
+  <div class="modal-enter relative w-full max-w-sm overflow-hidden rounded-[2rem] glass-modal shadow-2xl text-center">
+    <div class="h-1.5 w-full bg-emerald-500"></div>
+    <div class="p-6">
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 text-3xl mb-3 animate-bounce">🔔</div>
+      <h2 class="text-xl font-extrabold text-slate-950">Ativar Alerta de Pedidos</h2>
+      <p class="mt-2 text-xs text-slate-600 leading-relaxed">Para o celular <strong>vibrar, notificar e tocar a sirene</strong> quando cair pedido novo, toque abaixo e clique em <strong>Permitir</strong>.</p>
+      <button type="button" id="btn-confirmar-permissao-push" class="btn mt-5 text-white shadow-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700">🔊 PERMITIR NOTIFICAÇÕES E SOM 24H</button>
+      <button type="button" id="btn-fechar-modal-push" class="mt-3 block w-full text-center text-[11px] font-bold text-slate-400 hover:text-slate-600 underline">Já ativei / Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN DO LOJISTA -->
+<div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 glass-overlay overflow-y-auto">
+  <div class="modal-enter relative my-auto w-full max-w-[385px] overflow-hidden rounded-[2rem] glass-modal shadow-2xl">
+    <div class="fp-hero relative overflow-hidden px-6 pb-6 pt-7 text-center text-white">
+      <div class="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-white/15 blur-2xl"></div>
+      <div class="pointer-events-none absolute -bottom-10 -left-10 h-28 w-28 rounded-full bg-sky-300/20 blur-2xl"></div>
+      <div class="relative z-10 mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[#0066FF] ring-2 ring-white/40 shadow-lg">
+        <img src="/logo.png" alt="Flash Pedidos" class="h-full w-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <span style="display:none" class="h-full w-full items-center justify-center text-white">
+          <svg class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 11-12h-6l-1-8z"/></svg>
+        </span>
+      </div>
+      <h2 class="relative z-10 mt-3.5 text-2xl font-extrabold tracking-tight text-white">Gestor Flash Pedidos</h2>
+      <p class="relative z-10 mt-1 text-xs font-medium text-blue-100">Digite o PIN de 6 dígitos da sua loja para acessar.</p>
+    </div>
+
+    <div class="px-6 pb-6 pt-5">
+      <input type="password" inputmode="numeric" id="login-pin" class="field !rounded-2xl !py-3.5 !text-2xl font-extrabold text-center tracking-[0.45em] !bg-slate-50" placeholder="••••••" maxlength="6">
+      <button type="button" id="btn-do-login" class="btn mt-4 bg-petroleum rounded-2xl">Entrar e Manter Conectado</button>
+
+      <div class="mt-4 pt-3.5 border-t border-slate-100">
+        <div class="flex items-center justify-center gap-2">
+          <a href="/GestorFlashPedidos.apk" download="GestorFlashPedidos.apk" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2 text-xs font-extrabold text-[#0066FF] hover:bg-blue-100 transition">
+            <span>📲 Baixar App Gestor (Android)</span>
+          </a>
+          <button type="button" id="btn-info-apk-login" aria-label="Como instalar o aplicativo" class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-black text-slate-600 hover:bg-slate-200 transition">ⓘ</button>
+        </div>
+        <div id="info-apk-login-box" class="hidden mt-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 leading-relaxed text-left">
+          <p><strong>📱 No celular Android:</strong> Baixe o app, autorize a instalação quando o Android pedir e permita as notificações para ouvir a sirene dos pedidos.</p>
+          <p class="mt-1.5"><strong>💻 No computador (ou iPhone):</strong> Não precisa baixar nada — basta digitar seu PIN acima e manter a aba aberta.</p>
+        </div>
+      </div>
+
+      <a href="/" class="mt-4 block w-full text-center text-xs font-bold text-slate-400 hover:text-[#0066FF] underline transition">Ainda não tenho loja</a>
+    </div>
+  </div>
+</div>
+
+<!-- CENTRAL DE PEDIDOS E COMANDAS -->
+<div id="modal-pedidos" class="fixed inset-0 z-[52] hidden bg-[#f4f7fb] flex-col overflow-hidden">
+  <header class="fp-hero flex items-center justify-between px-5 py-4 text-white shadow-md shrink-0">
+    <div class="flex items-center gap-2.5">
+      <span class="text-xl">📦</span><h2 class="text-lg font-extrabold tracking-tight">Central de Pedidos</h2>
+      <span id="badge-header-pedidos" class="hidden rounded-full bg-red-500 px-2.5 py-0.5 text-[11px] font-black text-white animate-pulse">0 NOVOS</span>
+    </div>
+    <button type="button" id="btn-close-pedidos" class="h-9 w-9 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 font-bold text-white transition">✕</button>
+  </header>
+  <div class="flex-1 overflow-y-auto p-4 max-w-md mx-auto w-full"><div id="lista-etiquetas" class="space-y-3.5 pb-20"></div></div>
+</div>
+
+<!-- MODAL PLANO VENCIDO + PIX RENOVAÇÃO -->
+<div id="lock-modal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4 glass-overlay">
+  <div class="modal-enter relative w-full max-w-sm overflow-hidden rounded-[2rem] glass-modal shadow-2xl text-center">
+    <div class="h-1.5 w-full bg-red-500"></div>
+    <div class="p-8">
+      <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100 text-3xl">⚠️</div>
+      <h2 class="text-2xl font-extrabold text-slate-950">Plano Vencido</h2>
+      <p class="mt-2 text-sm text-slate-600">Seu cardápio digital continua recebendo pedidos, mas a edição está bloqueada. Renove para liberar.</p>
+      <button type="button" id="btn-unlock-pix" class="btn mt-6 text-white text-base bg-petroleum">Renovar via Pix</button>
+    </div>
+  </div>
+</div>
+
+<div id="pix-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 glass-overlay">
+  <div class="modal-enter relative w-full max-w-sm overflow-hidden rounded-[2rem] glass-modal shadow-2xl text-center">
+    <div class="h-1.5 w-full bg-[#0066FF]"></div>
+    <button type="button" id="pix-close" class="absolute right-4 top-5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500 hover:bg-slate-200 transition">✕</button>
+    <div class="px-6 pb-6 pt-6">
+      <h2 class="text-xl font-extrabold text-slate-950 mt-1">Renovação Flash Pedidos Pro</h2>
+      <div class="qr-frame mx-auto mt-4 inline-block">
+        <span class="qr-corner qr-tl"></span>
+        <span class="qr-corner qr-tr"></span>
+        <span class="qr-corner qr-bl"></span>
+        <span class="qr-corner qr-br"></span>
+        <div id="pix-qr" class="flex h-48 w-48 items-center justify-center rounded-xl bg-white p-1.5"></div>
+      </div>
+      <textarea id="pix-code" class="field mt-4 font-mono !text-xs text-center bg-slate-50 resize-none" rows="2" readonly></textarea>
+      <button type="button" id="pix-copy" class="btn mt-3 bg-petroleum">Copiar código Pix</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAINEL PRINCIPAL DO LOJISTA -->
+<section id="painel" class="mx-auto hidden max-w-md pb-36">
+  <header class="fp-hero relative overflow-hidden px-5 pb-7 pt-7 rounded-b-[2.2rem] shadow-xl shadow-blue-600/20">
+    <div class="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"></div>
+    <div class="pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 rounded-full bg-sky-300/20 blur-2xl"></div>
+
+    <div class="relative z-10 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-white/35 bg-white/15 text-2xl shadow-md backdrop-blur-sm">
+          <img id="pn-logo" alt="" class="hidden h-full w-full object-cover"><span id="pn-logo-fb">🛍️</span>
+        </div>
+        <div class="min-w-0">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-blue-100 block">Gestor Flash Pedidos</span>
+          <h1 id="pn-store" class="truncate text-xl font-extrabold text-white leading-tight"></h1>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+            <p id="pn-status-badge" class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase bg-emerald-400/25 text-white border border-emerald-300/40">● Ativo</p>
+            <span id="radar-status-pill" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-white/15 text-white border border-white/15 cursor-pointer hover:bg-white/25 transition">🔊 Radar 24h</span>
+            <button type="button" id="btn-dicas-balcao" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-white/15 text-white border border-white/15 hover:bg-white/25 transition cursor-pointer">📡 Dicas do Balcão ⓘ</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="btn-logout-top" class="rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 px-3 py-2 text-xs font-bold text-white shrink-0 transition">Sair</button>
+    </div>
+
+    <div class="relative z-10 mt-5 rounded-2xl bg-white/15 p-2.5 border border-white/20 backdrop-blur-sm flex items-center gap-2">
+      <div class="min-w-0 flex-1 pl-2">
+        <span class="block text-[9px] font-extrabold uppercase tracking-wider text-blue-100">Link do seu Cardápio Digital</span>
+        <input id="pn-link" class="w-full bg-transparent text-xs font-bold text-white focus:outline-none truncate" type="text" readonly>
+      </div>
+      <button type="button" id="pn-copy" class="rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold text-[#0066FF] shadow hover:bg-blue-50 transition shrink-0">📋 Copiar</button>
+    </div>
+  </header>
+
+  <div class="space-y-5 px-4 pt-5">
+    <!-- BANNER DE ATIVAÇÃO E TESTE DO ALARME -->
+    <div id="box-ativar-alertas" class="rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 shadow-sm flex items-center justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-black text-amber-950 uppercase">🔔 Notificação e Som de Pedidos</p>
+        <p id="txt-banner-status" class="text-[11px] font-medium text-amber-800 mt-0.5">Toque ao lado para ativar e testar a notificação e a sirene no seu celular.</p>
+      </div>
+      <button type="button" id="btn-ativar-alertas-topo" class="rounded-xl bg-amber-500 px-3.5 py-2.5 text-xs font-black text-slate-950 shrink-0 shadow">ATIVAR / TESTAR</button>
+    </div>
+
+    <!-- BOTÃO CENTRAL DE PEDIDOS -->
+    <button type="button" id="btn-open-pedidos" class="w-full rounded-2xl p-4 text-white shadow-lg shadow-emerald-600/25 flex items-center justify-between bg-gradient-to-r from-emerald-600 to-emerald-500 hover:opacity-95 active:scale-[0.99] transition">
+      <div class="flex items-center gap-3.5 text-left">
+        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 text-2xl">📦</span>
+        <div>
+          <span class="block text-base font-extrabold leading-tight">Central de Pedidos</span>
+          <span class="block text-xs font-medium text-emerald-100">Ver comandas e imprimir na térmica</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="badge-novos-pedidos" class="hidden rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white shadow-md animate-bounce">0 NOVOS</span>
+        <span class="text-xl font-black text-white/90">→</span>
+      </div>
+    </button>
+
+    <!-- CARD UNIFICADO: ⚡ FLASH PARCEIROS (PIX AUTOMÁTICO + PEDIDO EXPRESS + LUCRO EXTRA) -->
+    <div class="premium-card !border-2 !border-blue-200" style="background: linear-gradient(180deg, #f3f8ff 0%, #ffffff 48%);">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="rounded-full bg-[#0066FF] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm shadow-blue-500/30">⚡ Flash Parceiros</span>
+        <span id="mp-badge-status" class="text-[11px] font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">Desativado</span>
+      </div>
+
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1">
+          <h2 class="font-extrabold text-base text-slate-950 leading-snug">Pix Automático + Lucro Extra nas Entregas</h2>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            Modelo <strong>ganha-ganha</strong> onde quem paga as taxas é o cliente: receba no <strong>Pix Automático</strong> com <strong>saldo na hora no painel</strong> para sacar quando quiser e ganhe <strong>lucro extra ilimitado</strong> em cada pedido pago na entrega. Sem ativar, você recebe apenas o valor cru do cardápio.
+          </p>
+        </div>
+        <!-- INTERRUPTOR MESTRE -->
+        <label class="inline-flex flex-col items-center cursor-pointer shrink-0 pt-1">
+          <input type="checkbox" id="pn-flash-parceiros-ativo" class="sr-only peer">
+          <div class="relative w-12 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-[#0066FF] shadow-inner"></div>
+          <span id="txt-switch-mestre" class="text-[9px] font-black uppercase text-slate-500 mt-1">Desligado</span>
+        </label>
+      </div>
+
+      <!-- SANFONA DE 1 LINHA: REGRAS E TAXAS -->
+      <div class="mt-3">
+        <button type="button" id="btn-info-pix-card" class="w-full flex items-center justify-between rounded-xl bg-white border border-blue-200 px-3 py-2 text-left text-[11px] font-extrabold text-[#0052CC] hover:bg-blue-50 transition">
+          <span>🤝 Como funciona o Ganha-Ganha (Ver regras e taxas)</span>
+          <span id="seta-regras-parceiros" class="text-xs">▾</span>
+        </button>
+        <div id="info-pix-card-box" class="hidden mt-2 rounded-xl bg-white border border-blue-100 p-3 text-[11px] text-slate-700 space-y-2 shadow-sm leading-relaxed">
+          <p>💰 <strong>Lucro Extra 100% Seu na Entrega (Sem Limite):</strong> No <strong>Cartão ou Dinheiro na Entrega</strong>, você tem <strong>0% de comissão</strong> e fica com <strong>100% da Taxa de Serviço (+R$ 0,99)</strong> + <strong>100% do Pedido Express (+R$ 2,99)</strong> direto no seu caixa — são <strong>R$ 3,98 extras por entrega</strong>, sem teto de ganhos (com 10 entregas/dia, você fatura <strong>R$ 1.200 a mais em 1 mês</strong> direto no seu bolso, e quanto mais vender, mais ganha).</p>
+          <p>⚡ <strong>Pix Automático (9%):</strong> O cliente paga direto no cardápio, o pedido chega aprovado e o seu valor líquido cai <strong>na hora na sua Carteira aqui no painel</strong> para você sacar via Pix quando quiser (pedido mínimo R$ 14,00 • saque mínimo R$ 15,00 com taxa fixa de R$ 2,99 por saque). Nos pagamentos online, as taxas pagas pelo cliente ficam com o <strong>aplicativo Flash Pedidos</strong> para manter a estrutura, segurança e tecnologia do sistema rodando 24h.</p>
+        </div>
+      </div>
+
+      <!-- CARTEIRA PIX: SALDO + SAQUE + HISTÓRICO COM COMPROVANTE -->
+      <div id="box-carteira-pix" class="hidden mt-3.5 rounded-2xl bg-[#0b1936] text-white p-4 shadow-lg border border-blue-900/60 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">💰 Carteira Pix Automático</span>
+            <p class="text-[11px] text-blue-200/80 mt-0.5">Saldo disponível para saque</p>
+            <p id="pn-saldo-valor" class="text-3xl font-black text-white tracking-tight mt-0.5">R$ 0,00</p>
+          </div>
+          <button type="button" id="btn-atualizar-saldo" class="rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-[11px] font-bold text-white transition shrink-0">🔄 Atualizar</button>
+        </div>
+
+        <div class="rounded-xl bg-white/10 px-3 py-2 text-[11px] text-blue-100 flex items-center justify-between gap-2">
+          <span class="truncate">🔑 Destino: <strong id="pn-saldo-pix-key" class="text-white">-</strong></span>
+          <span class="text-[10px] text-emerald-300 font-bold shrink-0">Cai na hora</span>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <label class="block text-[11px] font-bold text-blue-100">Quanto deseja sacar? (Mínimo R$ 15,00)</label>
+          <div class="flex gap-2">
+            <input id="pn-saque-valor" type="text" inputmode="decimal" class="flex-1 rounded-xl bg-white px-3.5 py-2.5 text-sm font-black text-slate-900 focus:outline-none" placeholder="Ex.: 50,00">
+            <button type="button" id="btn-sacar-tudo" class="rounded-xl bg-blue-500/25 border border-sky-400/50 px-3 py-2 text-xs font-extrabold text-sky-200 hover:bg-blue-500/35 transition shrink-0">Sacar tudo</button>
+          </div>
+
+          <div id="box-resumo-saque" class="rounded-xl bg-white/5 border border-white/10 p-3 text-xs space-y-1">
+            <div class="flex justify-between text-blue-100/80"><span>Valor solicitado:</span><span id="resumo-saque-bruto" class="font-bold text-white">R$ 0,00</span></div>
+            <div class="flex justify-between text-amber-300"><span>Taxa de saque Pix:</span><span class="font-bold">- R$ 2,99</span></div>
+            <div class="flex justify-between border-t border-white/10 pt-1.5 text-sm font-black text-emerald-400"><span>Cai no seu Pix:</span><span id="resumo-saque-liquido">R$ 0,00</span></div>
+          </div>
+          <p id="aviso-saque-erro" class="hidden text-[11px] font-bold text-amber-300"></p>
+
+          <button type="button" id="btn-solicitar-saque" class="btn !py-3 !text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black shadow-md disabled:opacity-40 disabled:cursor-not-allowed">💸 Solicitar Saque via Pix</button>
+        </div>
+
+        <!-- SANFONA HISTÓRICO DE SAQUES -->
+        <div class="pt-2 border-t border-white/10">
+          <button type="button" id="btn-toggle-hist-saques" class="w-full flex items-center justify-between rounded-xl bg-white/5 hover:bg-white/10 px-3 py-2 text-left text-[11px] font-extrabold text-blue-100 transition">
+            <span id="txt-btn-hist-saques">🧾 Histórico de Saques e Comprovantes (0)</span>
+            <span id="seta-hist-saques" class="text-xs">▾</span>
+          </button>
+          <div id="box-hist-saques" class="hidden mt-2 space-y-2 max-h-64 overflow-y-auto pr-0.5">
+            <div id="lista-hist-saques" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DADOS OBRIGATÓRIOS DO RESPONSÁVEL (NOME COMPLETO + CPF + CHAVE PIX) -->
+      <div class="mt-3.5 space-y-2.5 pt-3 border-t border-blue-100">
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-700 mb-1">Nome Completo do Responsável *</label>
+          <input id="input-woovi-titular" type="text" class="field !bg-white !text-xs !border-blue-200" placeholder="Ex.: João da Silva (nome e sobrenome)">
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-700 mb-1">CPF do Responsável *</label>
+          <input id="input-woovi-cpf" type="text" inputmode="numeric" maxlength="14" class="field !bg-white !text-xs !border-blue-200" placeholder="000.000.000-00">
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-700 mb-1">Chave Pix para Receber os Repasses *</label>
+          <input id="input-woovi-pix-key" type="text" class="field !bg-white !text-xs !border-blue-200" placeholder="Digite sua chave Pix">
+          <p class="text-[10px] font-semibold text-slate-500 mt-1">💡 Dica: informe preferencialmente sua chave CPF ou WhatsApp para o repasse rápido.</p>
+        </div>
+        <button type="button" id="btn-conectar-mp" onclick="conectarWooviLoja()" class="btn !py-3 !text-xs text-white bg-emerald-600 hover:bg-emerald-700 shadow-md">⚡ Salvar Dados e Ativar Flash Parceiros</button>
+      </div>
+
+      <!-- TRAVA DUPLA: PEDIDO EXPRESS (+R$ 2,99) -->
+      <div id="box-express-parceiros" class="mt-3.5 rounded-2xl border border-amber-300 bg-amber-50/90 p-3 transition-opacity">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-black text-xs text-slate-900">⚡ Pedido Express (+R$ 2,99)</span>
+              <span class="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-black uppercase text-white">100% seu na entrega</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1 leading-snug">Opcional no carrinho para o cliente furar a fila. Na entrega, os <strong>+R$ 2,99</strong> vão inteiros pro seu caixa. Pause quando a cozinha lotar.</p>
+            <p id="aviso-trava-express" class="text-[10px] font-extrabold text-amber-800 mt-1.5">🔒 Ative o Flash Parceiros acima para liberar o Pedido Express.</p>
+          </div>
+          <label class="inline-flex flex-col items-center cursor-pointer shrink-0 pt-0.5">
+            <input type="checkbox" id="pn-priority-enabled" disabled class="sr-only peer">
+            <div class="relative w-11 h-6 bg-slate-300 rounded-full peer peer-disabled:opacity-50 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+            <span id="txt-switch-express" class="text-[9px] font-black uppercase text-slate-500 mt-1">Travado</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD FORMAS DE PAGAMENTO & REGRAS -->
+    <div class="premium-card space-y-4">
+      <div>
+        <h2 class="font-extrabold text-sm text-slate-950">💳 Formas de Pagamento Ativas na Loja</h2>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <label class="flex items-center justify-between p-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 font-extrabold text-slate-800 cursor-pointer">
+          <div class="flex items-center gap-2.5"><input type="checkbox" id="pn-pay-pix" checked class="h-4 w-4 rounded accent-emerald-600"><span>⚡ Pix Automático</span></div>
+          <span class="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">Saldo na hora</span>
+        </label>
+        <label class="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-slate-50 font-extrabold text-slate-800 cursor-pointer">
+          <div class="flex items-center gap-2.5"><input type="checkbox" id="pn-pay-pix-manual" checked class="h-4 w-4 rounded accent-[#0066FF]"><span>📲 Pix Manual</span></div>
+        </label>
+        <label class="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-slate-50 font-extrabold text-slate-800 cursor-pointer">
+          <div class="flex items-center gap-2.5"><input type="checkbox" id="pn-pay-card" checked class="h-4 w-4 rounded accent-[#0066FF]"><span>💳 Cartão na Entrega</span></div>
+        </label>
+        <label class="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-slate-50 font-extrabold text-slate-800 cursor-pointer">
+          <div class="flex items-center gap-2.5"><input type="checkbox" id="pn-pay-cash" checked class="h-4 w-4 rounded accent-[#0066FF]"><span>💵 Dinheiro na Entrega</span></div>
+        </label>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">Pedido Mínimo (R$)</label><input id="pn-min-order" class="field" type="text" inputmode="decimal" placeholder="Ex: 20,00 (ou vazio)"></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">Texto de Observação</label><input id="pn-obs-placeholder" class="field" type="text" placeholder="Ex: Tirar cebola, troco..."></div>
+      </div>
+      <button type="button" id="pn-save-checkout-settings" class="btn bg-petroleum !text-sm">Salvar Pagamentos e Regras</button>
+    </div>
+
+    <!-- CARD CARDÁPIO DE PRODUTOS -->
+    <div class="premium-card">
+      <div class="flex items-center justify-between mb-2">
+        <div><h2 class="font-extrabold text-lg text-slate-950">🍔 Seu Cardápio</h2><p class="text-xs text-slate-500">Arraste pelos pontinhos para ordenar.</p></div>
+        <button type="button" id="btn-quick-cat" class="text-xs font-extrabold px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/70 text-[#0066FF] hover:bg-blue-100 transition">+ Categoria</button>
+      </div>
+      <button type="button" id="pn-add" class="btn my-3 border-2 border-dashed border-blue-300 text-[#0066FF] bg-blue-50/40 hover:bg-blue-50 hover:border-[#0066FF] font-extrabold">＋ Adicionar Novo Produto</button>
+      <div id="pn-list" class="space-y-4 mt-4"></div>
+    </div>
+
+    <!-- CARD IDENTIDADE DO NEGÓCIO -->
+    <div class="premium-card space-y-4">
+      <h2 class="font-extrabold text-sm text-slate-950">🏪 Identidade do Negócio</h2>
+      <div><label class="block text-xs font-bold text-slate-700 mb-1">Nome da Loja</label><input id="pn-edit-name" class="field" type="text" placeholder="Nome do seu negócio"></div>
+      <div class="flex items-center gap-3.5 bg-[#f5f9ff] p-3 rounded-2xl border border-blue-100">
+        <div class="h-16 w-16 rounded-full border-2 border-white overflow-hidden bg-white shrink-0 flex items-center justify-center text-xl shadow-sm ring-1 ring-blue-100">
+          <img id="pn-edit-logo-preview" alt="Logo" class="hidden h-full w-full object-cover"><span id="pn-edit-logo-empty">📷</span>
+        </div>
+        <div class="flex-1 space-y-1.5">
+          <label class="block cursor-pointer"><span class="btn !py-2.5 !text-xs border border-blue-200 text-[#0066FF] bg-white hover:bg-blue-50 font-extrabold">Escolher e Enquadrar Logo</span><input id="pn-edit-logo-input" type="file" accept="image/*" class="hidden-input"></label>
+          <span class="block text-[10px] font-medium text-slate-500 text-center">Formato circular (1:1 • arraste e dê zoom)</span>
+        </div>
+      </div>
+      <!-- CAPA DA LOJA COM ENQUADRAMENTO 16:6 -->
+      <div class="bg-[#f5f9ff] p-3 rounded-2xl border border-blue-100 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="block text-xs font-bold text-slate-700">🖼️ Capa da Loja (Opcional)</span>
+            <span class="block text-[10px] font-medium text-slate-500">Topo do cardápio • <strong>1200×450px</strong> (16:6 • arraste para enquadrar)</span>
+          </div>
+          <button type="button" id="pn-remove-banner" class="hidden text-[11px] font-extrabold text-red-600 hover:underline px-2 py-1">Remover</button>
+        </div>
+        <label class="block cursor-pointer">
+          <div class="relative w-full aspect-[16/6] rounded-xl border-2 border-dashed border-blue-200 hover:border-[#0066FF] overflow-hidden bg-white flex items-center justify-center transition">
+            <img id="pn-edit-banner-preview" alt="Capa da Loja" class="hidden h-full w-full object-cover">
+            <span id="pn-edit-banner-empty" class="text-center text-xs font-bold text-slate-400 px-3"><span class="block text-xl mb-0.5">🖼️</span>Toque para escolher e enquadrar a capa</span>
+          </div>
+          <input id="pn-edit-banner-input" type="file" accept="image/*" class="hidden-input">
+        </label>
+      </div>
+      <button type="button" id="pn-save-store-info" class="btn bg-petroleum !text-sm">Salvar Identidade</button>
+    </div>
+
+    <!-- CARD TAXAS DE ENTREGA POR BAIRRO -->
+    <div class="premium-card space-y-3">
+      <h2 class="font-extrabold text-sm text-slate-950">🛵 Taxas de Entrega por Bairro</h2>
+      <div id="pn-bairros-list" class="space-y-2 pt-1"></div>
+      <div class="flex gap-2 pt-3 border-t border-slate-100">
+        <input id="pn-new-bairro-name" class="field !text-xs flex-1" type="text" placeholder="Nome do Bairro / Local">
+        <input id="pn-new-bairro-fee" class="field !text-xs w-24" type="text" inputmode="decimal" placeholder="R$ 5,00">
+        <button type="button" id="pn-add-bairro" class="px-4 rounded-xl text-xs font-extrabold text-white bg-petroleum">+ Add</button>
+      </div>
+    </div>
+
+    <!-- CARD DIAS E HORÁRIOS -->
+    <div class="premium-card space-y-3.5">
+      <h2 class="font-extrabold text-sm text-slate-950">⏰ Dias e Horário de Funcionamento</h2>
+      <div id="pn-days-box" class="flex gap-1.5">
+        <button type="button" data-day="1" class="day-btn active">Seg</button><button type="button" data-day="2" class="day-btn active">Ter</button>
+        <button type="button" data-day="3" class="day-btn active">Qua</button><button type="button" data-day="4" class="day-btn active">Qui</button>
+        <button type="button" data-day="5" class="day-btn active">Sex</button><button type="button" data-day="6" class="day-btn active">Sáb</button>
+        <button type="button" data-day="0" class="day-btn active">Dom</button>
+      </div>
+      <div class="flex gap-3">
+        <div class="flex-1"><label class="block text-xs font-bold text-slate-600 mb-1">Abre às</label><input id="pn-time-open" class="field text-center font-bold" type="time"></div>
+        <div class="flex-1"><label class="block text-xs font-bold text-slate-600 mb-1">Fecha às</label><input id="pn-time-close" class="field text-center font-bold" type="time"></div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Tempo médio de entrega (aparece no topo do cardápio)</label>
+        <input id="pn-delivery-time" class="field font-bold" type="text" maxlength="25" placeholder="Ex.: 25-35 min">
+      </div>
+      <button type="button" id="pn-save-time" class="btn bg-petroleum !text-sm">Salvar Horários e Tempo</button>
+    </div>
+
+    <!-- CARD WHATSAPP E PIN -->
+    <div class="premium-card space-y-3">
+      <h2 class="font-extrabold text-sm text-slate-950">🔐 WhatsApp & PIN de Segurança</h2>
+      <div><label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp de Pedidos (com DDD)</label><input id="pn-whatsapp" class="field" type="tel" placeholder="Ex.: 48999998888" maxlength="15"></div>
+      <div><label class="block text-xs font-bold text-slate-700 mb-1">Alterar Senha PIN (6 dígitos)</label><input id="pn-edit-pin" class="field" type="password" inputmode="numeric" placeholder="Deixe vazio para manter a atual" maxlength="6"></div>
+      <button type="button" id="pn-save-whatsapp" class="btn bg-petroleum !text-sm">Salvar WhatsApp e PIN</button>
+    </div>
+  </div>
+  
+  <div class="fixed inset-x-0 bottom-0 z-40 border-t border-blue-100 bg-white/95 px-4 pt-3 pb-5 backdrop-blur-md shadow-[0_-10px_30px_rgba(0,102,255,0.08)]">
+    <div class="mx-auto max-w-md"><button type="button" id="btn-live" class="btn text-white bg-petroleum">Ver Meu Cardápio ao Vivo ↗</button></div>
+  </div>
+</section>
+
+<!-- MODAL CRIAR/EDITAR PRODUTO -->
+<div id="pf-modal" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 glass-overlay">
+  <div class="modal-enter relative w-full max-w-sm max-h-[95vh] overflow-y-auto rounded-[2rem] glass-modal shadow-2xl">
+    <div class="h-1.5 w-full bg-[#0066FF]"></div>
+    <div class="p-6">
+      <h2 id="pf-title" class="text-xl font-extrabold text-slate-950">Novo Produto</h2>
+      <label class="mt-4 block">
+        <span class="relative mx-auto flex w-full max-w-[264px] aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:border-[#0066FF] transition">
+          <span id="pf-empty" class="text-center text-sm text-slate-500 font-bold px-3"><span class="block text-3xl mb-1">📷</span>Escolher e enquadrar foto<span class="block text-[10px] font-medium text-slate-400 mt-0.5">Formato 4:3 (800×600px)</span></span>
+          <img id="pf-img" alt="Foto" class="absolute inset-0 hidden h-full w-full object-cover">
+          <input id="pf-input" type="file" accept="image/*" class="hidden-input">
+        </span>
+      </label>
+      <div id="pf-photo-actions" class="hidden mt-2.5 flex justify-center gap-2">
+        <button type="button" id="pf-btn-recrop" class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-extrabold text-[#0066FF] hover:bg-blue-100 transition">✂️ Reenquadrar</button>
+        <button type="button" id="pf-btn-remove-photo" class="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-extrabold text-red-600 hover:bg-red-100 transition">🗑️ Remover foto</button>
+      </div>
+      <div class="mt-4">
+        <label class="block text-xs font-bold text-slate-700">Categoria</label>
+        <div class="mt-1 flex gap-2">
+          <select id="pf-cat" class="field font-bold flex-1"></select>
+          <button type="button" id="btn-show-new-cat" class="px-3 rounded-xl border border-blue-200 text-xs font-extrabold text-[#0066FF] bg-blue-50/70">+ Nova</button>
+        </div>
+        <div id="box-create-cat" class="hidden mt-2 flex gap-2">
+          <input id="input-new-cat" type="text" class="field !text-sm flex-1 font-bold" placeholder="Nome da Categoria">
+          <button type="button" id="btn-save-new-cat" class="px-3 rounded-xl text-xs font-bold text-white bg-petroleum">Add</button>
+        </div>
+      </div>
+      <label class="mt-3 block text-xs font-bold text-slate-700">Etiqueta de Destaque (Opcional)<input id="pf-badge" class="field mt-1" type="text" maxlength="30" placeholder="Ex: 🔥 MAIS VENDIDO"></label>
+      <label class="mt-3 block text-xs font-bold text-slate-700">Nome do item<input id="pf-name" class="field mt-1" type="text" maxlength="50"></label>
+      <label class="mt-3 block text-xs font-bold text-slate-700">Preço (R$)<input id="pf-price" class="field mt-1" type="text" inputmode="decimal"></label>
+      <label class="mt-3 block text-xs font-bold text-slate-700">Descrição<textarea id="pf-desc" class="field mt-1" rows="2" maxlength="140"></textarea></label>
+
+      <div class="mt-4 pt-3 border-t border-slate-200">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div><label class="block text-xs font-bold text-slate-700">Adicionais</label><p class="text-[10px] text-slate-500">Vazio ou 0 = Grátis</p></div>
+          <div class="w-28"><label class="block text-[10px] font-bold text-slate-600 text-right">Limite máx.</label><input id="pf-addon-max" type="number" min="0" class="field !py-1.5 !px-2 !text-xs text-center font-bold" placeholder="Sem limite"></div>
+        </div>
+        <div id="pf-addons-list" class="space-y-1.5 mb-2"></div>
+        <div class="flex gap-2">
+          <input id="pf-new-addon-name" type="text" class="field !text-xs flex-1" placeholder="Ex: Bacon extra">
+          <input id="pf-new-addon-price" type="text" inputmode="decimal" class="field !text-xs w-24" placeholder="R$ 4,00">
+          <button type="button" id="btn-add-addon" class="px-3 rounded-xl text-xs font-bold text-white bg-petroleum">+ Add</button>
+        </div>
+      </div>
+      <button type="button" id="pf-save" class="btn mt-5 text-white bg-petroleum">Salvar Produto</button>
+      <button type="button" id="pf-cancel" class="mt-4 block w-full text-center text-xs font-bold text-slate-500 hover:text-[#0066FF] underline">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ENQUADRADOR DE FOTO (ARRASTAR E DAR ZOOM) -->
+<div id="modal-crop-foto" class="fixed inset-0 z-[96] hidden items-center justify-center p-4 glass-overlay">
+  <div class="modal-enter relative w-full max-w-sm overflow-hidden rounded-[2rem] glass-modal shadow-2xl">
+    <div class="h-1.5 w-full bg-[#0066FF]"></div>
+    <div class="p-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="crop-title" class="text-lg font-extrabold text-slate-950">Ajustar Foto</h3>
+          <p id="crop-subtitle" class="text-[11px] font-semibold text-slate-500">Arraste a imagem e ajuste o zoom</p>
+        </div>
+        <button type="button" id="crop-btn-cancel-x" class="h-8 w-8 rounded-full bg-slate-100 text-sm font-bold text-slate-500 hover:bg-slate-200 transition">✕</button>
+      </div>
+
+      <div class="mt-4 flex items-center justify-center rounded-2xl bg-slate-900 p-4">
+        <div id="crop-frame" class="crop-stage relative overflow-hidden bg-slate-800 shadow-xl ring-2 ring-white/80">
+          <canvas id="crop-canvas" class="block w-full h-full"></canvas>
+          <div class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30">
+            <div class="border-r border-b border-white/60"></div><div class="border-r border-b border-white/60"></div><div class="border-b border-white/60"></div>
+            <div class="border-r border-b border-white/60"></div><div class="border-r border-b border-white/60"></div><div class="border-b border-white/60"></div>
+            <div class="border-r border-white/60"></div><div class="border-r border-white/60"></div><div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-2xl bg-[#f5f9ff] border border-blue-100 px-3.5 py-2.5 flex items-center gap-2.5">
+        <button type="button" id="crop-zoom-minus" class="h-7 w-7 rounded-full bg-white border border-blue-200 text-sm font-extrabold text-[#0066FF] shrink-0">−</button>
+        <input id="crop-zoom-range" type="range" min="1" max="3" step="0.02" value="1" class="flex-1 accent-[#0066FF]">
+        <button type="button" id="crop-zoom-plus" class="h-7 w-7 rounded-full bg-white border border-blue-200 text-sm font-extrabold text-[#0066FF] shrink-0">+</button>
+        <button type="button" id="crop-btn-reset" class="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[10px] font-extrabold text-slate-600 hover:text-[#0066FF] shrink-0">Centralizar</button>
+      </div>
+
+      <div class="mt-4 flex gap-2.5">
+        <button type="button" id="crop-btn-cancel" class="flex-1 rounded-2xl border border-slate-200 bg-white py-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50 transition">Cancelar</button>
+        <button type="button" id="crop-btn-confirm" class="flex-[1.5] rounded-2xl bg-petroleum py-3 text-xs font-extrabold text-white transition">✓ Usar foto assim</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="pointer-events-none fixed inset-x-4 top-4 z-[99] mx-auto hidden max-w-sm rounded-2xl px-5 py-3.5 text-center text-sm font-bold bg-petroleum text-white shadow-2xl"></div>
+<audio id="audio-toque-custom" src="/toque.mp3" preload="auto" loop></audio>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const SB_URL = 'https://hgkymwpnxtjlmvziizmw.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhna3ltd3BueHRqbG12emlpem13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODcxMTQsImV4cCI6MjEwOTQ2MzExNH0.bm5yKtIhX4MiDQ3RxUFm0DduXd21L8LY-ELMetHXWvE';
+  const sb = window.supabase.createClient(SB_URL, SB_KEY);
+  const PUBLIC_VAPID = 'BNkR8odOFnQze4hokn7ZYSnL8MBfWFgHKHYeyx2N5E_y3FKS3dNFt0vDb6wJcL5JW-Xzr2IHRKqrQuXuR-PrgS8';
+  const SAQUE_MINIMO = 15.00;
+  const TAXA_SAQUE = 2.99;
+
+  const toast = m => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3500); };
+  const parseNum = r => { if (!r) return 0; const n = parseFloat(String(r).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const fmtBRL = r => (typeof r === 'number' ? r : parseNum(r)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const slugify = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'loja';
+
+  const formatarCPF = v => {
+    const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+    return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  };
+
+  let categories = ['Categoria Principal'], products = [], nextId = 1, editingId = null, currentAddons = [];
+  let storeName = 'Minha Loja', storeLogo = '', draftBannerUrl = '', storeWhatsapp = '', currentSlug = '', storeId = null, isSyncing = false;
+  let saldoCarteira = 0, sacarTudoSelecionado = false;
+  let storeConfig = { pin: '', banner_url: '', tempo_entrega: '25-35 min', obsPlaceholder: 'Detalhes para o pedido...', pedido_minimo: 0, flash_parceiros_ativo: false, pedido_express_ativo: false, pedido_prioritario_ativo: false, paymentMethods: { pix: true, pixManual: true, card: true, cash: true }, bairros: [{ nome: 'Retirar no local', taxa: 0 }], vencimento_plano: null, horario_abertura: '', horario_fechamento: '', dias_funcionamento: [0,1,2,3,4,5,6], pedidos: [], historico_saques: [], whatsapp_pedidos: '' };
+  let audioCtx = null, alarmTimer = null, radarTimer = null, unseenIds = new Set(), lastNotifCount = 0;
+
+  // ENQUADRADOR INTERATIVO DE FOTOS (ARRASTAR + PINÇA + ZOOM)
+  const CROP_PRESETS = {
+    banner:  { title: 'Enquadrar Capa da Loja', sub: 'Arraste para centralizar • 1200×450px (16:6)', outW: 1200, outH: 450, viewW: 304, viewH: 114, round: false },
+    logo:    { title: 'Enquadrar Logo',         sub: 'Arraste e ajuste o zoom • Formato circular',   outW: 400,  outH: 400, viewW: 220, viewH: 220, round: true  },
+    product: { title: 'Enquadrar Foto do Item', sub: 'Arraste e ajuste o zoom • 800×600px (4:3)',    outW: 800,  outH: 600, viewW: 280, viewH: 210, round: false },
+  };
+  let cropState = { img: null, preset: null, zoom: 1, offX: 0, offY: 0, onDone: null, pointers: new Map(), lastDist: 0, lastCenter: null };
+
+  const clampCropOffsets = () => {
+    const { img, preset, zoom } = cropState;
+    if (!img || !preset) return;
+    const base = Math.max(preset.viewW / img.width, preset.viewH / img.height);
+    const dw = img.width * base * zoom, dh = img.height * base * zoom;
+    const maxX = Math.max(0, (dw - preset.viewW) / 2), maxY = Math.max(0, (dh - preset.viewH) / 2);
+    cropState.offX = Math.max(-maxX, Math.min(maxX, cropState.offX));
+    cropState.offY = Math.max(-maxY, Math.min(maxY, cropState.offY));
+  };
+
+  const drawCropPreview = () => {
+    const { img, preset, zoom } = cropState;
+    const canvas = $('crop-canvas');
+    if (!img || !preset || !canvas) return;
+    clampCropOffsets();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(preset.viewW * dpr) || canvas.height !== Math.round(preset.viewH * dpr)) {
+      canvas.width = Math.round(preset.viewW * dpr);
+      canvas.height = Math.round(preset.viewH * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, preset.viewW, preset.viewH);
+    const base = Math.max(preset.viewW / img.width, preset.viewH / img.height);
+    const dw = img.width * base * zoom, dh = img.height * base * zoom;
+    const dx = (preset.viewW - dw) / 2 + cropState.offX;
+    const dy = (preset.viewH - dh) / 2 + cropState.offY;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, dx, dy, dw, dh);
+  };
+
+  const setCropZoom = (newZ) => {
+    cropState.zoom = Math.max(1, Math.min(3, newZ));
+    if ($('crop-zoom-range')) $('crop-zoom-range').value = String(cropState.zoom.toFixed(2));
+    drawCropPreview();
+  };
+
+  const openCropModal = (src, mode, onDone) => {
+    const preset = CROP_PRESETS[mode] || CROP_PRESETS.product;
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      cropState = { img: im, preset, zoom: 1, offX: 0, offY: 0, onDone, pointers: new Map(), lastDist: 0, lastCenter: null };
+      $('crop-title').textContent = preset.title;
+      $('crop-subtitle').textContent = preset.sub;
+      const frame = $('crop-frame');
+      frame.style.width = preset.viewW + 'px';
+      frame.style.height = preset.viewH + 'px';
+      frame.classList.toggle('rounded-full', preset.round);
+      frame.classList.toggle('rounded-xl', !preset.round);
+      $('crop-zoom-range').value = '1';
+      $('modal-crop-foto').classList.replace('hidden', 'flex');
+      drawCropPreview();
+    };
+    im.onerror = () => toast('Não foi possível abrir essa imagem.');
+    im.src = src;
+  };
+
+  const closeCropModal = () => {
+    cropState.pointers.clear();
+    $('modal-crop-foto').classList.replace('flex', 'hidden');
+  };
+
+  const stage = $('crop-frame');
+  if (stage) {
+    stage.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      stage.setPointerCapture(e.pointerId);
+      cropState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (cropState.pointers.size === 2) {
+        const pts = [...cropState.pointers.values()];
+        cropState.lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        cropState.lastCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      } else {
+        cropState.lastCenter = { x: e.clientX, y: e.clientY };
+      }
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!cropState.pointers.has(e.pointerId)) return;
+      e.preventDefault();
+      const prev = cropState.pointers.get(e.pointerId);
+      cropState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (cropState.pointers.size === 1) {
+        cropState.offX += (e.clientX - prev.x);
+        cropState.offY += (e.clientY - prev.y);
+        drawCropPreview();
+      } else if (cropState.pointers.size === 2) {
+        const pts = [...cropState.pointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        if (cropState.lastDist > 0) setCropZoom(cropState.zoom * (dist / cropState.lastDist));
+        if (cropState.lastCenter) {
+          cropState.offX += (center.x - cropState.lastCenter.x);
+          cropState.offY += (center.y - cropState.lastCenter.y);
+          drawCropPreview();
+        }
+        cropState.lastDist = dist;
+        cropState.lastCenter = center;
+      }
+    });
+    const endPtr = e => {
+      cropState.pointers.delete(e.pointerId);
+      cropState.lastDist = 0;
+      if (cropState.pointers.size === 1) {
+        const pt = [...cropState.pointers.values()][0];
+        cropState.lastCenter = { x: pt.x, y: pt.y };
+      }
+    };
+    stage.addEventListener('pointerup', endPtr);
+    stage.addEventListener('pointercancel', endPtr);
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      setCropZoom(cropState.zoom + (e.deltaY < 0 ? 0.12 : -0.12));
+    }, { passive: false });
+  }
+
+  $('crop-zoom-range')?.addEventListener('input', e => setCropZoom(parseFloat(e.target.value)));
+  $('crop-zoom-minus')?.addEventListener('click', () => setCropZoom(cropState.zoom - 0.15));
+  $('crop-zoom-plus')?.addEventListener('click', () => setCropZoom(cropState.zoom + 0.15));
+  $('crop-btn-reset')?.addEventListener('click', () => { cropState.offX = 0; cropState.offY = 0; setCropZoom(1); });
+  ['crop-btn-cancel', 'crop-btn-cancel-x'].forEach(id => $(id)?.addEventListener('click', closeCropModal));
+  $('crop-btn-confirm')?.addEventListener('click', () => {
+    const { img, preset, zoom, onDone } = cropState;
+    if (!img || !preset) return closeCropModal();
+    clampCropOffsets();
+    const out = document.createElement('canvas');
+    out.width = preset.outW; out.height = preset.outH;
+    const ctx = out.getContext('2d');
+    const k = preset.outW / preset.viewW;
+    const base = Math.max(preset.viewW / img.width, preset.viewH / img.height);
+    const dw = img.width * base * zoom * k, dh = img.height * base * zoom * k;
+    const dx = (preset.outW - dw) / 2 + cropState.offX * k;
+    const dy = (preset.outH - dh) / 2 + cropState.offY * k;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, preset.outW, preset.outH);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, dx, dy, dw, dh);
+    const dataUrl = out.toDataURL('image/jpeg', 0.85);
+    closeCropModal();
+    if (typeof onDone === 'function') onDone(dataUrl);
+  });
+
+  const lerArquivoEEnquadrar = (file, mode, onDone) => {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => openCropModal(ev.target.result, mode, onDone);
+    r.readAsDataURL(file);
+  };
+
+  // BOTÕES DE INFORMAÇÃO E SANFONAS
+  $('btn-info-apk-login')?.addEventListener('click', () => $('info-apk-login-box')?.classList.toggle('hidden'));
+  $('btn-info-pix-card')?.addEventListener('click', () => {
+    const box = $('info-pix-card-box');
+    const hidden = box?.classList.toggle('hidden');
+    if ($('seta-regras-parceiros')) $('seta-regras-parceiros').textContent = hidden ? '▾' : '▴';
+  });
+  $('btn-toggle-hist-saques')?.addEventListener('click', () => {
+    const box = $('box-hist-saques');
+    const hidden = box?.classList.toggle('hidden');
+    if ($('seta-hist-saques')) $('seta-hist-saques').textContent = hidden ? '▾' : '▴';
+  });
+  $('btn-dicas-balcao')?.addEventListener('click', () => $('modal-dicas-balcao')?.classList.replace('hidden', 'flex'));
+  ['btn-fechar-dicas-x', 'btn-entendi-dicas'].forEach(id => $(id)?.addEventListener('click', () => $('modal-dicas-balcao')?.classList.replace('flex', 'hidden')));
+
+  $('input-woovi-cpf')?.addEventListener('input', e => { e.target.value = formatarCPF(e.target.value); });
+
+  // PRÉVIA DA CAPA DA LOJA (OPCIONAL)
+  const renderBannerPreview = () => {
+    const img = $('pn-edit-banner-preview'), emp = $('pn-edit-banner-empty'), rem = $('pn-remove-banner');
+    if (!img || !emp || !rem) return;
+    if (draftBannerUrl) {
+      img.src = draftBannerUrl;
+      img.classList.remove('hidden');
+      emp.classList.add('hidden');
+      rem.classList.remove('hidden');
+    } else {
+      img.src = '';
+      img.classList.add('hidden');
+      emp.classList.remove('hidden');
+      rem.classList.add('hidden');
+    }
+  };
+
+  $('pn-edit-banner-input')?.addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    lerArquivoEEnquadrar(f, 'banner', dataUrl => {
+      draftBannerUrl = dataUrl;
+      renderBannerPreview();
+      toast('Capa enquadrada! Toque em "Salvar Identidade".');
+    });
+  });
+
+  $('pn-remove-banner')?.addEventListener('click', () => {
+    draftBannerUrl = '';
+    renderBannerPreview();
+  });
+
+  // CARTEIRA PIX: SALDO + RESUMO + SAQUE + HISTÓRICO
+  const renderHistoricoSaques = () => {
+    const hist = Array.isArray(storeConfig.historico_saques) ? [...storeConfig.historico_saques].reverse() : [];
+    if ($('txt-btn-hist-saques')) $('txt-btn-hist-saques').textContent = `🧾 Histórico de Saques e Comprovantes (${hist.length})`;
+    const lista = $('lista-hist-saques');
+    if (!lista) return;
+    lista.innerHTML = '';
+    if (!hist.length) {
+      lista.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-3">Nenhum saque realizado ainda.</p>';
+      return;
+    }
+    hist.forEach(item => {
+      const dt = item.data ? new Date(item.data) : null;
+      const dtStr = dt ? `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} às ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}` : '-';
+      const txId = item.transacao_id || item.correlation_id || item.id || '-';
+      const card = document.createElement('div');
+      card.className = 'rounded-xl bg-slate-800 border border-slate-700 p-2.5 text-[11px] space-y-1';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-black text-emerald-400 text-xs">✅ ${fmtBRL(item.valor_liquido || 0)} enviados</span>
+          <span class="text-[10px] text-slate-400">${dtStr}</span>
+        </div>
+        <div class="flex justify-between text-slate-300 text-[10px]">
+          <span>Saque: ${fmtBRL(item.valor_solicitado || 0)} • Taxa: ${fmtBRL(item.taxa_saque || TAXA_SAQUE)}</span>
+        </div>
+        <div class="text-[10px] text-slate-300 truncate">🔑 Chave: ${item.pix_key || '-'}</div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/80">
+          <span class="font-mono text-[10px] text-slate-400 truncate">ID: ${txId}</span>
+          <button type="button" data-copy-tx class="rounded-lg bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white shrink-0">📋 Copiar ID</button>
+        </div>
+      `;
+      card.querySelector('[data-copy-tx]').onclick = () => {
+        navigator.clipboard.writeText(String(txId));
+        toast('Número da transação copiado!');
+      };
+      lista.appendChild(card);
+    });
+  };
+
+  const atualizarResumoSaque = () => {
+    const val = parseNum($('pn-saque-valor')?.value);
+    const bruto = val > 0 ? val : 0;
+    const liquido = bruto > TAXA_SAQUE ? +(bruto - TAXA_SAQUE).toFixed(2) : 0;
+
+    if ($('resumo-saque-bruto')) $('resumo-saque-bruto').textContent = fmtBRL(bruto);
+    if ($('resumo-saque-liquido')) $('resumo-saque-liquido').textContent = fmtBRL(liquido);
+
+    const aviso = $('aviso-saque-erro');
+    const btn = $('btn-solicitar-saque');
+    let msgErro = '';
+    if (bruto > 0 && bruto < SAQUE_MINIMO) msgErro = `Valor mínimo para saque: ${fmtBRL(SAQUE_MINIMO)}.`;
+    else if (bruto > saldoCarteira + 0.001) msgErro = `Saldo insuficiente (disponível: ${fmtBRL(saldoCarteira)}).`;
+
+    if (aviso) {
+      aviso.textContent = msgErro;
+      aviso.classList.toggle('hidden', !msgErro);
+    }
+    if (btn) {
+      btn.disabled = !!(bruto < SAQUE_MINIMO || bruto > saldoCarteira + 0.001 || saldoCarteira < SAQUE_MINIMO);
+    }
+  };
+
+  const carregarSaldoCarteira = async (silencioso = true) => {
+    const box = $('box-carteira-pix');
+    if (!storeConfig.woovi_pix_key || !currentSlug) {
+      box?.classList.add('hidden');
+      return;
+    }
+    box?.classList.remove('hidden');
+    if ($('pn-saldo-pix-key')) $('pn-saldo-pix-key').textContent = storeConfig.woovi_pix_key;
+
+    const btnAt = $('btn-atualizar-saldo');
+    if (btnAt && !silencioso) { btnAt.disabled = true; btnAt.textContent = '...'; }
+
+    try {
+      const res = await fetch('/api/saque-lojista', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acao: 'saldo', loja_slug: currentSlug, pin: storeConfig.pin || '' })
+      });
+      const d = await res.json();
+      if (res.ok && d.ok) {
+        saldoCarteira = Number(d.saldo || 0);
+        if ($('pn-saldo-valor')) $('pn-saldo-valor').textContent = fmtBRL(saldoCarteira);
+        if (d.pix_key && $('pn-saldo-pix-key')) $('pn-saldo-pix-key').textContent = d.pix_key;
+        if (Array.isArray(d.historico)) storeConfig.historico_saques = d.historico;
+        renderHistoricoSaques();
+        atualizarResumoSaque();
+        if (!silencioso) toast('Saldo atualizado!');
+      } else if (!silencioso) {
+        toast(d.error || 'Erro ao consultar saldo.');
+      }
+    } catch (_) {
+      if (!silencioso) toast('Erro de conexão ao consultar saldo.');
+    } finally {
+      if (btnAt && !silencioso) { btnAt.disabled = false; btnAt.textContent = '🔄 Atualizar'; }
+    }
+  };
+
+  $('btn-atualizar-saldo')?.addEventListener('click', () => carregarSaldoCarteira(false));
+  $('pn-saque-valor')?.addEventListener('input', () => { sacarTudoSelecionado = false; atualizarResumoSaque(); });
+  $('btn-sacar-tudo')?.addEventListener('click', () => {
+    if (saldoCarteira <= 0) return toast('Você ainda não tem saldo disponível.');
+    sacarTudoSelecionado = true;
+    $('pn-saque-valor').value = saldoCarteira.toFixed(2).replace('.', ',');
+    atualizarResumoSaque();
+  });
+
+  $('btn-solicitar-saque')?.addEventListener('click', async () => {
+    const val = parseNum($('pn-saque-valor')?.value);
+    if (val < SAQUE_MINIMO) return toast(`O saque mínimo é de ${fmtBRL(SAQUE_MINIMO)}.`);
+    if (val > saldoCarteira + 0.001) return toast('Saldo insuficiente na carteira.');
+    const liq = +(val - TAXA_SAQUE).toFixed(2);
+    const chaveDest = storeConfig.woovi_pix_key || '';
+    const confirmar = confirm(`Confirmar saque via Pix?\n\n• Valor do saque: ${fmtBRL(val)}\n• Taxa fixa: - ${fmtBRL(TAXA_SAQUE)}\n• Vai cair na sua conta: ${fmtBRL(liq)}\n• Chave Pix: ${chaveDest}`);
+    if (!confirmar) return;
+
+    const btn = $('btn-solicitar-saque'), oldTxt = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Transferindo Pix...';
+    const isTudo = sacarTudoSelecionado || Math.abs(val - saldoCarteira) < 0.01;
+
+    try {
+      const res = await fetch('/api/saque-lojista', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          acao: 'sacar',
+          loja_slug: currentSlug,
+          pin: storeConfig.pin || '',
+          valor: val,
+          sacar_tudo: isTudo
+        })
+      });
+      const d = await res.json();
+      if (!res.ok || !d.ok) {
+        alert(d.error || 'Não foi possível concluir o saque.');
+      } else {
+        saldoCarteira = Number(d.saldo || 0);
+        if ($('pn-saldo-valor')) $('pn-saldo-valor').textContent = fmtBRL(saldoCarteira);
+        if (Array.isArray(d.historico)) storeConfig.historico_saques = d.historico;
+        $('pn-saque-valor').value = '';
+        sacarTudoSelecionado = false;
+        renderHistoricoSaques();
+        $('box-hist-saques')?.classList.remove('hidden');
+        if ($('seta-hist-saques')) $('seta-hist-saques').textContent = '▴';
+        toast(`✅ ${fmtBRL(d.saque?.valor_liquido || liq)} enviado para o seu Pix!`);
+      }
+    } catch (_) {
+      alert('Erro de conexão ao solicitar saque.');
+    } finally {
+      btn.textContent = oldTxt;
+      atualizarResumoSaque();
+    }
+  });
+
+  // SERVICE WORKER E WEB PUSH REAL
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data?.action === 'OPEN_PEDIDOS') $('btn-open-pedidos')?.click(); });
+  }
+  if (window.location.search.includes('ver_pedidos=1')) setTimeout(() => $('btn-open-pedidos')?.click(), 1200);
+
+  const urlB64ToUint8 = b64 => {
+    const pad = '='.repeat((4 - b64.length % 4) % 4), raw = window.atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+  };
+
+  window.registrarWebPushParaLoja = async () => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !storeId || Notification.permission !== 'granted') return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && localStorage.getItem('flashpedidos_vapid_v5') !== 'ok') { try { await sub.unsubscribe(); } catch (_) {} sub = null; }
+      if (!sub) { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(PUBLIC_VAPID) }); localStorage.setItem('flashpedidos_vapid_v5', 'ok'); }
+      const subJson = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
+      const subs = Array.isArray(storeConfig.push_subscriptions) ? storeConfig.push_subscriptions : [];
+      if (!subs.some(s => s?.endpoint === subJson.endpoint)) {
+        storeConfig.push_subscriptions = [...subs, subJson].slice(-10);
+        await sb.from('lojas').update({ config_extra: storeConfig }).eq('id', storeId);
+      }
+    } catch (_) {}
+  };
+
+  // KEEP-ALIVE DE ÁUDIO + SIRENE + NOTIFICAÇÃO LOCAL
+  const criarWavSilencioso = () => {
+    const sr = 8000, len = sr * 10, buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0,'RIFF'); v.setUint32(4,36+len*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,len*2,true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  };
+
+  const playSiren = () => {
+    try {
+      const aud = $('audio-toque-custom'); if (aud && aud.paused) { aud.currentTime = 0; aud.play().catch(() => {}); }
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx && !audioCtx) audioCtx = new Ctx();
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        [880, 1174.66, 880, 1174.66, 1318.51].forEach((f, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now + i * 0.22);
+          g.gain.setValueAtTime(0.4, now + i * 0.22); g.gain.exponentialRampToValueAtTime(0.001, now + (i + 1) * 0.21);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now + i * 0.22); o.stop(now + (i + 1) * 0.22);
+        });
+      }
+      if (navigator.vibrate) navigator.vibrate([500, 150, 500]);
+    } catch (_) {}
+  };
+
+  const dispararNotificacaoLocal = (titulo, corpo) => {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opt = { body: corpo, icon: '/logo.png', badge: '/logo.png', tag: 'pedido-novo-flash', renotify: true, requireInteraction: true, vibrate: [600, 200, 600], data: { persistent: true, title: titulo, body: corpo } };
+    if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.showNotification(titulo, opt)).catch(() => {});
+  };
+
+  const atualizarBannerPermissao = () => {
+    const ok = window.__keepAliveStarted && ('Notification' in window) && Notification.permission === 'granted';
+    const box = $('box-ativar-alertas'), btn = $('btn-ativar-alertas-topo');
+    if (ok && box && btn) {
+      box.className = 'rounded-2xl bg-emerald-50 border border-emerald-300 p-3.5 flex items-center justify-between gap-3';
+      box.querySelector('p').textContent = '🟢 Notificações e Radar 24h Ativos';
+      $('txt-banner-status').textContent = 'Aparelho pronto para receber alertas de novos pedidos.';
+      btn.textContent = '🔔 TESTAR'; btn.className = 'rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-black text-white shrink-0';
+      $('modal-permissao-push')?.classList.replace('flex', 'hidden');
+    } else if (storeId && localStorage.getItem('flashpedidos_push_modal_seen') !== '1') {
+      $('modal-permissao-push')?.classList.replace('hidden', 'flex');
+    }
+  };
+
+  const ativarSegundoPlano = async (clicou = false) => {
+    try { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx && !audioCtx) audioCtx = new Ctx(); if (audioCtx?.state === 'suspended') await audioCtx.resume(); } catch (_) {}
+    try { if (!window.__keepAliveStarted) { window.__keepAliveStarted = true; const a = new Audio(criarWavSilencioso()); a.loop = true; a.volume = 0.02; await a.play().catch(() => { window.__keepAliveStarted = false; }); } } catch (_) {}
+    if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (_) {} }
+    if ('Notification' in window && Notification.permission === 'granted') window.registrarWebPushParaLoja();
+    if (clicou) {
+      localStorage.setItem('flashpedidos_push_modal_seen', '1');
+      playSiren();
+      dispararNotificacaoLocal('🔒 Radar FlashPedidos Ativo!', 'Seu celular está pronto para tocar quando chegar pedido.');
+      $('modal-permissao-push')?.classList.replace('flex', 'hidden');
+      toast('✅ Som e notificações ativados!');
+    }
+    atualizarBannerPermissao();
+  };
+
+  $('btn-ativar-alertas-topo')?.addEventListener('click', () => ativarSegundoPlano(true));
+  $('radar-status-pill')?.addEventListener('click', () => $('modal-permissao-push')?.classList.replace('hidden', 'flex'));
+  $('btn-confirmar-permissao-push')?.addEventListener('click', () => ativarSegundoPlano(true));
+  $('btn-fechar-modal-push')?.addEventListener('click', () => { localStorage.setItem('flashpedidos_push_modal_seen', '1'); $('modal-permissao-push')?.classList.replace('flex', 'hidden'); });
+  document.addEventListener('click', () => ativarSegundoPlano(false), { once: true, passive: true });
+
+  // RADAR DE PEDIDOS E ALARME
+  const seenKey = () => `flashpedidos_seen_${currentSlug || 'default'}`;
+  const getSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]')); } catch (_) { return new Set(); } };
+  const saveSeen = s => localStorage.setItem(seenKey(), JSON.stringify([...s]));
+
+  const syncAlarme = (ultimo = null) => {
+    const c = unseenIds.size, b1 = $('badge-novos-pedidos'), b2 = $('badge-header-pedidos'), top = $('alerta-topo-tocando'), aud = $('audio-toque-custom');
+    if (c > 0) {
+      const txt = `${c} NOVO${c > 1 ? 'S' : ''} 🔔`;
+      [b1, b2].forEach(b => { if (b) { b.textContent = txt; b.classList.remove('hidden'); } });
+      top?.classList.replace('hidden', 'flex');
+      if (!alarmTimer) { playSiren(); alarmTimer = setInterval(playSiren, 2200); }
+      if (c > lastNotifCount) dispararNotificacaoLocal(`🚨 NOVO PEDIDO! ${ultimo?.valor ? fmtBRL(ultimo.valor) : ''}`, `Cliente: ${ultimo?.cliente || 'Novo'} — Toque para abrir.`);
+      lastNotifCount = c;
+    } else {
+      [b1, b2].forEach(b => b?.classList.add('hidden'));
+      top?.classList.replace('flex', 'hidden');
+      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+      if (aud && !aud.paused) { aud.pause(); aud.currentTime = 0; }
+      lastNotifCount = 0;
+    }
+  };
+
+  const confirmarPedidoVisto = id => {
+    const s = getSeen(); s.add(String(id)); saveSeen(s); unseenIds.delete(String(id));
+    syncAlarme(); if (!$('modal-pedidos').classList.contains('hidden')) renderPedidosDash();
+  };
+
+  const checarNovosPedidos = async () => {
+    if (!storeId || isSyncing) return;
+    try {
+      const { data } = await sb.from('lojas').select('config_extra').eq('id', storeId).limit(1);
+      const rem = data?.[0]?.config_extra; if (!rem) return;
+      if (Array.isArray(rem.push_subscriptions)) storeConfig.push_subscriptions = rem.push_subscriptions;
+      if (Array.isArray(rem.historico_saques)) storeConfig.historico_saques = rem.historico_saques;
+      const peds = rem.pedidos || [];
+      if (peds.length !== (storeConfig.pedidos || []).length) {
+        storeConfig.pedidos = peds;
+        const seen = getSeen(); let novo = null;
+        peds.forEach(p => { const id = String(p.id); if (!seen.has(id) && !unseenIds.has(id)) { unseenIds.add(id); novo = p; } });
+        syncAlarme(novo);
+        if (novo) carregarSaldoCarteira(true);
+        if (novo && !$('modal-pedidos').classList.contains('hidden')) renderPedidosDash();
+      }
+    } catch (_) {}
+  };
+
+  const iniciarRadar = () => {
+    if (radarTimer) clearInterval(radarTimer);
+    radarTimer = setInterval(checarNovosPedidos, 4000);
+    if (storeId && !window.__rtBound) {
+      window.__rtBound = true;
+      sb.channel('radar-' + storeId).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lojas', filter: `id=eq.${storeId}` }, checarNovosPedidos).subscribe();
+    }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checarNovosPedidos(); carregarSaldoCarteira(true); } });
+  $('alerta-topo-tocando')?.addEventListener('click', () => { renderPedidosDash(); $('modal-pedidos').classList.replace('hidden', 'flex'); });
+
+  // FLASH PARCEIROS: VALIDAÇÃO OBRIGATÓRIA + TRAVA DUPLA + WOOVI
+  const validarCamposParceiros = (focar = false) => {
+    const titular = $('input-woovi-titular')?.value.trim() || '';
+    const cpf = ($('input-woovi-cpf')?.value || '').replace(/\D/g, '');
+    const key = $('input-woovi-pix-key')?.value.trim() || '';
+
+    if (titular.split(/\s+/).filter(Boolean).length < 2) {
+      if (focar) { toast('Digite seu Nome Completo (nome e sobrenome).'); $('input-woovi-titular')?.focus(); }
+      return false;
+    }
+    if (cpf.length !== 11) {
+      if (focar) { toast('Digite um CPF válido com 11 dígitos.'); $('input-woovi-cpf')?.focus(); }
+      return false;
+    }
+    if (!key) {
+      if (focar) { toast('Digite sua Chave Pix para receber os repasses.'); $('input-woovi-pix-key')?.focus(); }
+      return false;
+    }
+    return { titular, cpf, key };
+  };
+
+  const atualizarUIParceiros = () => {
+    if ($('input-woovi-titular') && storeConfig.woovi_titular_nome) $('input-woovi-titular').value = storeConfig.woovi_titular_nome;
+    if ($('input-woovi-cpf') && storeConfig.woovi_titular_cpf) $('input-woovi-cpf').value = formatarCPF(storeConfig.woovi_titular_cpf);
+    if ($('input-woovi-pix-key') && storeConfig.woovi_pix_key) $('input-woovi-pix-key').value = storeConfig.woovi_pix_key;
+
+    const mestreAtivo = storeConfig.flash_parceiros_ativo === true;
+    const expressAtivo = mestreAtivo && (storeConfig.pedido_express_ativo !== false);
+
+    if ($('pn-flash-parceiros-ativo')) $('pn-flash-parceiros-ativo').checked = mestreAtivo;
+    if ($('txt-switch-mestre')) {
+      $('txt-switch-mestre').textContent = mestreAtivo ? 'Ativo' : 'Desligado';
+      $('txt-switch-mestre').className = 'text-[9px] font-black uppercase mt-1 ' + (mestreAtivo ? 'text-emerald-700' : 'text-slate-500');
+    }
+
+    const expChk = $('pn-priority-enabled');
+    if (expChk) {
+      expChk.disabled = !mestreAtivo;
+      expChk.checked = expressAtivo;
+    }
+    if ($('txt-switch-express')) {
+      $('txt-switch-express').textContent = !mestreAtivo ? 'Travado' : (expressAtivo ? 'Ativo' : 'Pausado');
+      $('txt-switch-express').className = 'text-[9px] font-black uppercase mt-1 ' + (!mestreAtivo ? 'text-slate-400' : (expressAtivo ? 'text-amber-700' : 'text-slate-500'));
+    }
+    if ($('aviso-trava-express')) {
+      $('aviso-trava-express').classList.toggle('hidden', mestreAtivo);
+    }
+
+    if (mestreAtivo) {
+      $('mp-badge-status').textContent = '● Parceiro Ativo';
+      $('mp-badge-status').className = 'text-[11px] font-extrabold text-emerald-800 bg-emerald-200 px-2.5 py-0.5 rounded-full';
+      $('btn-conectar-mp').textContent = '✅ Atualizar Dados do Parceiro';
+      $('btn-conectar-mp').className = 'btn !py-3 !text-xs text-emerald-900 bg-emerald-200 border border-emerald-400';
+    } else {
+      $('mp-badge-status').textContent = 'Desativado';
+      $('mp-badge-status').className = 'text-[11px] font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full';
+      $('btn-conectar-mp').textContent = '⚡ Salvar Dados e Ativar Flash Parceiros';
+      $('btn-conectar-mp').className = 'btn !py-3 !text-xs text-white bg-emerald-600 hover:bg-emerald-700 shadow-md';
+    }
+
+    if (storeConfig.woovi_pix_key) {
+      $('box-carteira-pix')?.classList.remove('hidden');
+      if ($('pn-saldo-pix-key')) $('pn-saldo-pix-key').textContent = storeConfig.woovi_pix_key;
+    } else {
+      $('box-carteira-pix')?.classList.add('hidden');
+    }
+    renderHistoricoSaques();
+    atualizarResumoSaque();
+  };
+
+  window.conectarWooviLoja = async (manterExpressAtual = false) => {
+    const dados = validarCamposParceiros(true);
+    if (!dados) {
+      if ($('pn-flash-parceiros-ativo')) $('pn-flash-parceiros-ativo').checked = false;
+      return false;
+    }
+
+    const btn = $('btn-conectar-mp'), old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Ativando Flash Parceiros...';
+    const expressDesejado = manterExpressAtual ? (storeConfig.pedido_express_ativo !== false) : true;
+
+    try {
+      const res = await fetch('/api/conectar-woovi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          loja_slug: currentSlug,
+          pix_key: dados.key,
+          titular_nome: dados.titular,
+          titular_cpf: dados.cpf,
+          pedido_express_ativo: expressDesejado
+        })
+      });
+      const d = await res.json();
+      btn.disabled = false;
+      if (!res.ok) {
+        btn.textContent = old;
+        if ($('pn-flash-parceiros-ativo')) $('pn-flash-parceiros-ativo').checked = false;
+        alert(d.error || 'Erro ao ativar Flash Parceiros.');
+        return false;
+      }
+
+      storeConfig.woovi_conectado = true;
+      storeConfig.mp_conectado = true;
+      storeConfig.woovi_pix_key = d.pixKey || dados.key;
+      storeConfig.woovi_titular_nome = dados.titular;
+      storeConfig.woovi_titular_cpf = dados.cpf;
+      storeConfig.flash_parceiros_ativo = true;
+      storeConfig.pedido_express_ativo = expressDesejado;
+      storeConfig.pedido_prioritario_ativo = expressDesejado;
+
+      await syncToSupabase();
+      atualizarUIParceiros();
+      carregarSaldoCarteira(true);
+      toast('⚡ Flash Parceiros ativado com sucesso!');
+      return true;
+    } catch (_) {
+      btn.disabled = false; btn.textContent = old;
+      if ($('pn-flash-parceiros-ativo')) $('pn-flash-parceiros-ativo').checked = false;
+      alert('Erro de conexão ao ativar.');
+      return false;
+    }
+  };
+
+  $('pn-flash-parceiros-ativo')?.addEventListener('change', async e => {
+    if (e.target.checked) {
+      await window.conectarWooviLoja(false);
+    } else {
+      storeConfig.flash_parceiros_ativo = false;
+      storeConfig.pedido_express_ativo = false;
+      storeConfig.pedido_prioritario_ativo = false;
+      atualizarUIParceiros();
+      await syncToSupabase();
+      toast('Flash Parceiros desativado.');
+    }
+  });
+
+  $('pn-priority-enabled')?.addEventListener('change', async e => {
+    if (!storeConfig.flash_parceiros_ativo) {
+      e.target.checked = false;
+      return toast('Ative o Flash Parceiros acima primeiro.');
+    }
+    storeConfig.pedido_express_ativo = e.target.checked;
+    storeConfig.pedido_prioritario_ativo = e.target.checked;
+    atualizarUIParceiros();
+    await syncToSupabase();
+    toast(e.target.checked ? '⚡ Pedido Express (+R$ 2,99) ativado!' : 'Pedido Express pausado.');
+  });
+
+  // SINCRONIZAÇÃO E HIDRATAÇÃO DA LOJA
+  const syncToSupabase = async () => {
+    if (!storeId || isSyncing) return;
+    isSyncing = true;
+    try {
+      currentSlug = currentSlug || slugify(storeName);
+      await sb.from('lojas').update({ nome: storeName, slug: currentSlug, logo_url: storeLogo || null, produtos: products, whatsapp: storeConfig.whatsapp_pedidos || storeWhatsapp, config_extra: storeConfig }).eq('id', storeId);
+      localStorage.setItem('flashpedidos_session', currentSlug);
+    } catch (_) {} finally { isSyncing = false; }
+  };
+
+  const renderDays = () => {
+    const d = Array.isArray(storeConfig.dias_funcionamento) ? storeConfig.dias_funcionamento : [0,1,2,3,4,5,6];
+    document.querySelectorAll('#pn-days-box .day-btn').forEach(b => b.classList.toggle('active', d.includes(Number(b.dataset.day))));
+  };
+  document.querySelectorAll('#pn-days-box .day-btn').forEach(b => b.addEventListener('click', () => {
+    const day = Number(b.dataset.day), arr = Array.isArray(storeConfig.dias_funcionamento) ? storeConfig.dias_funcionamento : [0,1,2,3,4,5,6];
+    storeConfig.dias_funcionamento = arr.includes(day) ? arr.filter(x => x !== day) : [...arr, day]; renderDays();
+  }));
+
+  const renderBairros = () => {
+    const box = $('pn-bairros-list'); box.innerHTML = '';
+    if (!storeConfig.bairros?.length) return box.innerHTML = '<p class="text-xs text-slate-400">Grátis padrão.</p>';
+    storeConfig.bairros.forEach((b, i) => {
+      const r = document.createElement('div'); r.className = 'flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border text-xs';
+      r.innerHTML = `<span class="font-bold">${b.nome} — ${b.taxa > 0 ? fmtBRL(b.taxa) : 'Grátis'}</span><button type="button" class="text-slate-400 hover:text-red-600 font-bold px-2">✕</button>`;
+      r.lastChild.onclick = () => { storeConfig.bairros.splice(i, 1); renderBairros(); syncToSupabase(); }; box.appendChild(r);
+    });
+  };
+
+  const renderList = () => {
+    const box = $('pn-list'); box.innerHTML = '';
+    if (!products.length) return box.innerHTML = '<p class="py-6 text-center text-sm text-slate-500">Nenhum produto cadastrado ainda.</p>';
+    const grouped = {}; products.forEach(p => (grouped[p.category || 'Categoria Principal'] = grouped[p.category || 'Categoria Principal'] || []).push(p));
+    Object.keys(grouped).forEach(cat => {
+      const sect = document.createElement('div'), grid = document.createElement('div');
+      sect.innerHTML = `<h3 class="font-black text-xs uppercase text-slate-500 pb-1.5 border-b mb-3">${cat}</h3>`; grid.className = 'space-y-3';
+      grouped[cat].forEach(p => {
+        const art = document.createElement('article'), hasB = !!(p.badge && p.badge.trim());
+        art.className = 'prod-card flex gap-3 items-center' + (hasB ? ' destaque' : '') + (p.paused ? ' opacity-60 bg-slate-50' : ''); art.dataset.id = p.id;
+        if (hasB) art.innerHTML = `<span class="badge-destaque">${p.badge.trim()}</span>`;
+        const handle = document.createElement('div'); handle.className = 'drag-handle cursor-grab text-slate-400 px-1 py-4'; handle.innerHTML = '⋮⋮';
+        const info = document.createElement('div'); info.className = 'min-w-0 flex-1 pr-2';
+        info.innerHTML = `<h4 class="font-extrabold text-slate-900 text-sm">${p.name} — <span class="text-emerald-700">${fmtBRL(p.price)}</span>${p.paused ? ' <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 uppercase">Pausado</span>' : ''}</h4><p class="mt-1 text-xs text-slate-500 whitespace-pre-line">${p.desc || ''}</p>`;
+        const act = document.createElement('div'); act.className = 'flex flex-wrap gap-1.5 pt-2.5';
+        act.innerHTML = `<button type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold border bg-slate-50">✏️ Editar</button><button type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold border">${p.paused ? '▶️ Ativar' : '⏸️ Pausar'}</button><button type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold border text-red-600">🗑️ Excluir</button>`;
+        act.children[0].onclick = () => openForm(p.id);
+        act.children[1].onclick = () => { p.paused = !p.paused; renderPanel(); };
+        act.children[2].onclick = () => { products.splice(products.indexOf(p), 1); renderPanel(); };
+        info.appendChild(act); art.append(handle, info);
+        if (p.img) { const th = document.createElement('div'); th.className = 'h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100'; th.innerHTML = `<img src="${p.img}" class="h-full w-full object-cover">`; art.appendChild(th); }
+        grid.appendChild(art);
+      });
+      if (typeof Sortable !== 'undefined') new Sortable(grid, { group: 'shared', handle: '.drag-handle', animation: 150, onEnd: () => {
+        const ids = [...box.querySelectorAll('article[data-id]')].map(el => Number(el.dataset.id));
+        products.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); syncToSupabase();
+      }});
+      sect.appendChild(grid); box.appendChild(sect);
+    });
+  };
+
+  const renderPanel = (skipSync = false) => {
+    $('pn-store').textContent = storeName; $('pn-logo').src = storeLogo;
+    $('pn-logo').classList.toggle('hidden', !storeLogo); $('pn-logo-fb').classList.toggle('hidden', !!storeLogo);
+    currentSlug = currentSlug || slugify(storeName);
+    $('pn-link').value = (window.location.host || 'flashpedidos.online') + '/' + currentSlug;
+    $('pn-whatsapp').value = storeConfig.whatsapp_pedidos || storeWhatsapp;
+    renderDays(); renderBairros(); renderList(); atualizarUIParceiros(); renderBannerPreview();
+    $('painel').classList.remove('hidden');
+    if (!skipSync) syncToSupabase();
+  };
+
+  const hydrateStore = d => {
+    storeId = d.id; storeName = d.nome || 'Minha Loja'; storeLogo = d.logo_url || ''; currentSlug = d.slug || slugify(storeName); storeWhatsapp = d.whatsapp || '';
+    $('pn-edit-name').value = storeName;
+    if (storeLogo) { $('pn-edit-logo-preview').src = storeLogo; $('pn-edit-logo-preview').classList.remove('hidden'); $('pn-edit-logo-empty').classList.add('hidden'); }
+    products = Array.isArray(d.produtos) ? d.produtos : [];
+    nextId = products.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
+    products.forEach(p => { if (p.category && !categories.includes(p.category)) categories.push(p.category); });
+    if (d.config_extra) storeConfig = Object.assign(storeConfig, d.config_extra);
+    draftBannerUrl = storeConfig.banner_url || d.banner_url || '';
+    if (!Array.isArray(storeConfig.historico_saques)) storeConfig.historico_saques = [];
+
+    const hasLegacyWoovi = !!(storeConfig.woovi_conectado || storeConfig.woovi_pix_key);
+    if (typeof storeConfig.flash_parceiros_ativo === 'undefined') storeConfig.flash_parceiros_ativo = hasLegacyWoovi;
+    if (typeof storeConfig.pedido_express_ativo === 'undefined') {
+      storeConfig.pedido_express_ativo = storeConfig.flash_parceiros_ativo ? (storeConfig.pedido_prioritario_ativo !== false) : false;
+    }
+
+    $('pn-obs-placeholder').value = storeConfig.obsPlaceholder || '';
+    $('pn-min-order').value = storeConfig.pedido_minimo > 0 ? storeConfig.pedido_minimo : '';
+    $('pn-pay-pix').checked = storeConfig.paymentMethods?.pix !== false;
+    $('pn-pay-pix-manual').checked = storeConfig.paymentMethods?.pixManual !== false;
+    $('pn-pay-card').checked = storeConfig.paymentMethods?.card !== false;
+    $('pn-pay-cash').checked = storeConfig.paymentMethods?.cash !== false;
+    $('pn-time-open').value = storeConfig.horario_abertura || '';
+    $('pn-time-close').value = storeConfig.horario_fechamento || '';
+    if ($('pn-delivery-time')) $('pn-delivery-time').value = storeConfig.tempo_entrega || '';
+
+    const rawSeen = localStorage.getItem(seenKey());
+    if (rawSeen === null) saveSeen(new Set((storeConfig.pedidos || []).map(p => String(p.id))));
+    else { const s = getSeen(); (storeConfig.pedidos || []).forEach(p => { if (!s.has(String(p.id))) unseenIds.add(String(p.id)); }); }
+
+    syncAlarme(); iniciarRadar(); atualizarBannerPermissao(); renderPanel(true);
+    carregarSaldoCarteira(true);
+    setTimeout(window.registrarWebPushParaLoja, 1500);
+  };
+
+  // CENTRAL DE PEDIDOS + IMPRESSÃO TÉRMICA (REGRA PIX VS ENTREGA)
+  const imprimirComanda = (ped, dataStr) => {
+    let itensP = '';
+    (ped.itens || []).forEach(i => {
+      let ad = ''; (i.addons || []).forEach(a => { ad += `<br><span style="font-size:11px;">+ ${a.qtd || 1}x ${a.name}</span>`; });
+      itensP += `<tr><td style="padding-bottom:4px;">${i.qtd}x ${i.nome}${ad}</td><td style="text-align:right;vertical-align:top;">${fmtBRL(i.totalLinha)}</td></tr>`;
+    });
+
+    const isPix = String(ped.pagamento || '').toLowerCase().includes('pix') && !String(ped.pagamento || '').toLowerCase().includes('manual');
+    const isExpress = !!(ped.pedido_express || ped.prioritario);
+    const valExpress = Number(ped.valor_express || (isExpress ? 2.99 : 0));
+    const valServico = Number(ped.valor_servico || (ped.taxa_servico ? 0.99 : 0));
+    const valorLoja = Number(ped.valor_loja || ((ped.subtotal || 0) + (ped.taxa || 0)));
+
+    const bannerExpress = isExpress
+      ? `<div style="text-align:center;font-size:14px;border:2px solid #000;padding:3px;margin-bottom:6px;">*** PEDIDO EXPRESS ***<br>PASSAR NA FRENTE</div>`
+      : '';
+
+    let linhasTotais = `<tr><td>Subtotal:</td><td style="text-align:right;">${fmtBRL(ped.subtotal || 0)}</td></tr><tr><td>Taxa Entrega:</td><td style="text-align:right;">${fmtBRL(ped.taxa || 0)}</td></tr>`;
+    let totalImprimir = valorLoja;
+
+    if (!isPix) {
+      if (valServico > 0) linhasTotais += `<tr><td>Taxa de Servico:</td><td style="text-align:right;">${fmtBRL(valServico)}</td></tr>`;
+      if (isExpress && valExpress > 0) linhasTotais += `<tr><td>Pedido Express:</td><td style="text-align:right;">${fmtBRL(valExpress)}</td></tr>`;
+      totalImprimir = Number(ped.valor || (valorLoja + valServico + valExpress));
+    }
+
+    const labelTotal = isPix ? 'TOTAL PEDIDO (PAGO):' : 'TOTAL A COBRAR:';
+    const telHtml = ped.telefone_cliente ? `<br>Tel: ${ped.telefone_cliente}` : '';
+
+    $('thermal-print-frame')?.remove();
+    const f = document.createElement('iframe'); f.id = 'thermal-print-frame'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;'; document.body.appendChild(f);
+    const doc = f.contentWindow.document; doc.open();
+    doc.write(`<!DOCTYPE html><html><head><style>@page{margin:0}body{margin:0;padding:2mm;width:48mm;font-family:monospace;font-size:13px;font-weight:bold;color:#000}table{width:100%;border-collapse:collapse}</style></head><body>${bannerExpress}<div style="text-align:center;font-size:16px;text-transform:uppercase;">${storeName}</div><div style="text-align:center;font-size:11px;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:6px;">${dataStr}</div><div>Cliente: ${ped.cliente}${telHtml}<br>Entrega: ${ped.endereco}<br>Pagto: ${ped.pagamento}</div><hr><table>${itensP}</table><hr><table>${linhasTotais}<tr style="font-size:15px;"><td>${labelTotal}</td><td style="text-align:right;">${fmtBRL(totalImprimir)}</td></tr></table>${ped.obs ? `<hr><div>OBS: ${ped.obs}</div>` : ''}<div style="height:50px;"></div></body></html>`);
+    doc.close(); setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); }, 400);
+  };
+
+  const renderPedidosDash = () => {
+    const lista = $('lista-etiquetas'); lista.innerHTML = '';
+    const rec = [...(storeConfig.pedidos || [])].reverse();
+    if (!rec.length) return lista.innerHTML = '<p class="text-sm text-slate-500 text-center py-8">Nenhum pedido recebido ainda.</p>';
+    rec.forEach(ped => {
+      const idStr = String(ped.id), isUnseen = unseenIds.has(idStr), d = new Date(ped.data);
+      const dataStr = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} às ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      const isPix = String(ped.pagamento || '').toLowerCase().includes('pix') && !String(ped.pagamento || '').toLowerCase().includes('manual');
+      const isExpress = !!(ped.pedido_express || ped.prioritario);
+      const valExpress = Number(ped.valor_express || (isExpress ? 2.99 : 0));
+      const valServico = Number(ped.valor_servico || (ped.taxa_servico ? 0.99 : 0));
+      const valorLoja = Number(ped.valor_loja || ((ped.subtotal || 0) + (ped.taxa || 0)));
+
+      const telRaw = String(ped.telefone_cliente || '').replace(/\D/g, '');
+      const waLink = telRaw.length >= 10 ? `https://wa.me/${telRaw.startsWith('55') ? telRaw : '55' + telRaw}?text=${encodeURIComponent(`Olá ${ped.cliente || ''}, tudo bem? Aqui é da *${storeName}*, sobre o seu pedido:`)}` : '';
+      const card = document.createElement('div'); card.className = 'bg-white rounded-2xl p-4 shadow-sm border ' + (isUnseen ? 'pedido-tocando' : '');
+
+      let itHtml = ''; (ped.itens || []).forEach(i => {
+        itHtml += `<div class="flex justify-between text-xs font-semibold"><span>${i.qtd}x ${i.nome}</span><span>${fmtBRL(i.totalLinha)}</span></div>`;
+        (i.addons || []).forEach(a => { itHtml += `<div class="pl-3 text-[11px] text-slate-500">+ ${a.qtd || 1}x ${a.name}</div>`; });
+      });
+
+      let bannerTopoExtra = '';
+      let resumoFinanceiroHtml = '';
+      let valorPrincipalCard = fmtBRL(ped.valor);
+
+      if (isPix) {
+        const taxaPix9 = +(valorLoja * 0.09).toFixed(2);
+        const liquidoLoja = Math.max(0, +(valorLoja - taxaPix9).toFixed(2));
+        valorPrincipalCard = fmtBRL(valorLoja);
+        if (isExpress) {
+          bannerTopoExtra = `<div class="mb-2.5 flex items-center justify-between rounded-xl bg-amber-400 px-3 py-1.5 text-slate-950 text-[11px] font-black"><span>⚡ PEDIDO EXPRESS</span><span class="bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full text-[10px]">PASSAR NA FRENTE</span></div>`;
+        }
+        const detalheTaxasPlataforma = `Serviço ${fmtBRL(valServico || 0.99)}${isExpress ? ` + Express ${fmtBRL(valExpress || 2.99)}` : ''}`;
+        resumoFinanceiroHtml = `
+          <div class="rounded-xl bg-emerald-50/80 border border-emerald-200 p-2.5 mb-2.5 text-[11px] space-y-1">
+            <div class="flex justify-between font-bold text-slate-700"><span>Valor do Pedido (Loja):</span><span>${fmtBRL(valorLoja)}</span></div>
+            <div class="flex justify-between font-semibold text-slate-500"><span>Taxa Pix Automático (9%):</span><span>- ${fmtBRL(taxaPix9)}</span></div>
+            <div class="flex justify-between font-black text-emerald-800 border-t border-emerald-200 pt-1 text-xs"><span>Creditado na sua Carteira:</span><span>${fmtBRL(liquidoLoja)}</span></div>
+            <p class="text-[10px] text-slate-500 pt-0.5 leading-snug">Taxas pagas pelo cliente ao FlashPedidos (não somar no seu caixa): ${detalheTaxasPlataforma}</p>
+          </div>`;
+      } else {
+        const lucroExtra = +(valServico + (isExpress ? valExpress : 0)).toFixed(2);
+        if (lucroExtra > 0) {
+          const descExtra = isExpress
+            ? `Taxa de Serviço (+${fmtBRL(valServico)}) + Pedido Express (+${fmtBRL(valExpress)}) somados no total — vai limpo pro teu caixa!`
+            : `Taxa de Serviço (+${fmtBRL(valServico)}) somada no total — 0% de comissão!`;
+          bannerTopoExtra = `
+            <div class="mb-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-3 py-2 text-white shadow-sm">
+              <div class="flex items-center justify-between text-[11px] font-black">
+                <span>💰 +${fmtBRL(lucroExtra)} DE LUCRO EXTRA (100% SEU)</span>
+                ${isExpress ? '<span class="rounded-full bg-amber-300 text-slate-950 px-2 py-0.5 text-[9px]">⚡ EXPRESS</span>' : ''}
+              </div>
+              <p class="text-[10px] text-emerald-50 font-medium mt-0.5 leading-snug">${descExtra}</p>
+            </div>`;
+        } else if (isExpress) {
+          bannerTopoExtra = `<div class="mb-2.5 flex justify-between rounded-xl bg-amber-400 px-3 py-1.5 text-slate-950 text-[11px] font-black"><span>⚡ PEDIDO EXPRESS</span><span>PASSAR NA FRENTE</span></div>`;
+        }
+
+        resumoFinanceiroHtml = `
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 mb-2.5 text-[11px] space-y-1">
+            <div class="flex justify-between text-slate-600"><span>Produtos + Entrega:</span><span class="font-bold">${fmtBRL(valorLoja)}</span></div>
+            ${valServico > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>+ Taxa de Serviço (100% sua):</span><span>+ ${fmtBRL(valServico)}</span></div>` : ''}
+            ${isExpress && valExpress > 0 ? `<div class="flex justify-between text-amber-700 font-bold"><span>+ Pedido Express (100% seu):</span><span>+ ${fmtBRL(valExpress)}</span></div>` : ''}
+            <div class="flex justify-between font-black text-slate-900 border-t border-slate-200 pt-1 text-xs"><span>Total a Receber na Entrega:</span><span>${fmtBRL(ped.valor)}</span></div>
+          </div>`;
+      }
+
+      card.innerHTML = `
+        ${isUnseen ? `<div class="mb-2.5 flex justify-between rounded-xl bg-red-600 px-3 py-1.5 text-white text-[11px] font-black"><span>🔔 NOVO PEDIDO — TOCANDO</span><span>Não visto</span></div>` : ''}
+        ${bannerTopoExtra}
+        <div class="flex justify-between items-start mb-2 border-b pb-2">
+          <div>
+            <h4 class="font-black text-sm">${ped.cliente || 'Cliente'}</h4>
+            ${telRaw ? `<p class="text-[11px] font-bold text-slate-600">📱 ${telRaw}</p>` : ''}
+            <p class="text-[10px] text-slate-400">${dataStr}</p>
+          </div>
+          <div class="text-right"><span class="block font-black text-sm">${valorPrincipalCard}</span><span class="text-[10px] font-extrabold text-emerald-700">${ped.pagamento}</span></div>
+        </div>
+        <div class="space-y-1 mb-2">${itHtml}</div>
+        ${resumoFinanceiroHtml}
+        <div class="bg-slate-50 p-2.5 rounded-xl text-xs mb-3 border"><p class="font-bold">📍 ${ped.endereco}</p>${ped.obs ? `<p class="mt-1 italic">📝 Obs: ${ped.obs}</p>` : ''}</div>
+        <div class="flex flex-wrap gap-2">
+          ${isUnseen ? `<button type="button" data-ok class="w-full py-2.5 rounded-xl bg-emerald-600 font-black text-xs text-white">✅ Confirmar / Parar Som</button>` : ''}
+          ${waLink ? `<a href="${waLink}" target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-extrabold text-xs text-emerald-800 text-center">💬 WhatsApp</a>` : ''}
+          <button type="button" data-pr class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-xs border">🖨️ Imprimir</button>
+        </div>`;
+      if (isUnseen) card.querySelector('[data-ok]').onclick = () => confirmarPedidoVisto(ped.id);
+      card.querySelector('[data-pr]').onclick = () => { if (isUnseen) confirmarPedidoVisto(ped.id); imprimirComanda(ped, dataStr); };
+      lista.appendChild(card);
+    });
+  };
+
+  $('btn-open-pedidos')?.addEventListener('click', () => { renderPedidosDash(); $('modal-pedidos').classList.replace('hidden', 'flex'); });
+  $('btn-close-pedidos')?.addEventListener('click', () => $('modal-pedidos').classList.replace('flex', 'hidden'));
+
+  // EVENTOS DOS BOTÕES DO PAINEL
+  const syncPfPhotoUI = (src) => {
+    const im = $('pf-img'), has = !!src;
+    im.src = src || '';
+    im.classList.toggle('hidden', !has);
+    $('pf-empty')?.classList.toggle('hidden', has);
+    $('pf-photo-actions')?.classList.toggle('hidden', !has);
+  };
+
+  $('pn-edit-logo-input')?.addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    lerArquivoEEnquadrar(f, 'logo', dataUrl => {
+      $('pn-edit-logo-preview').src = dataUrl;
+      $('pn-edit-logo-preview').classList.remove('hidden');
+      $('pn-edit-logo-empty')?.classList.add('hidden');
+      toast('Logo enquadrada! Toque em "Salvar Identidade".');
+    });
+  });
+
+  let pfRawSrc = '';
+  $('pf-input')?.addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      pfRawSrc = ev.target.result;
+      openCropModal(pfRawSrc, 'product', dataUrl => syncPfPhotoUI(dataUrl));
+    };
+    r.readAsDataURL(f);
+  });
+
+  $('pf-btn-recrop')?.addEventListener('click', () => {
+    const src = pfRawSrc || (!$('pf-img').classList.contains('hidden') ? $('pf-img').src : '');
+    if (!src) return;
+    openCropModal(src, 'product', dataUrl => syncPfPhotoUI(dataUrl));
+  });
+
+  $('pf-btn-remove-photo')?.addEventListener('click', () => {
+    pfRawSrc = '';
+    syncPfPhotoUI('');
+  });
+
+  ['pn-pay-pix', 'pn-pay-pix-manual', 'pn-pay-card', 'pn-pay-cash'].forEach(id => $(id)?.addEventListener('change', () => { storeConfig.paymentMethods = { pix: $('pn-pay-pix').checked, pixManual: $('pn-pay-pix-manual').checked, card: $('pn-pay-card').checked, cash: $('pn-pay-cash').checked }; syncToSupabase(); }));
+  $('pn-save-checkout-settings')?.addEventListener('click', () => {
+    storeConfig.obsPlaceholder = $('pn-obs-placeholder').value.trim() || 'Detalhes para o pedido...';
+    storeConfig.pedido_minimo = parseNum($('pn-min-order').value);
+    storeConfig.paymentMethods = { pix: $('pn-pay-pix').checked, pixManual: $('pn-pay-pix-manual').checked, card: $('pn-pay-card').checked, cash: $('pn-pay-cash').checked };
+    syncToSupabase(); toast('Pagamentos e regras salvos!');
+  });
+  $('pn-save-store-info')?.addEventListener('click', () => {
+    const n = $('pn-edit-name').value.trim(); if (!n) return toast('Digite o nome da loja.');
+    storeName = n; currentSlug = slugify(n);
+    if (!$('pn-edit-logo-preview').classList.contains('hidden')) storeLogo = $('pn-edit-logo-preview').src;
+    storeConfig.banner_url = draftBannerUrl || '';
+    renderPanel(); toast('Identidade salva!');
+  });
+  $('pn-add-bairro')?.addEventListener('click', () => {
+    const n = $('pn-new-bairro-name').value.trim(); if (!n) return toast('Digite o bairro.');
+    storeConfig.bairros.push({ nome: n, taxa: parseNum($('pn-new-bairro-fee').value) });
+    $('pn-new-bairro-name').value = $('pn-new-bairro-fee').value = ''; renderBairros(); syncToSupabase();
+  });
+  $('pn-save-time')?.addEventListener('click', () => { storeConfig.horario_abertura = $('pn-time-open').value; storeConfig.horario_fechamento = $('pn-time-close').value; storeConfig.tempo_entrega = ($('pn-delivery-time')?.value || '').trim() || '25-35 min'; syncToSupabase(); toast('Horários e tempo salvos!'); });
+  $('pn-save-whatsapp')?.addEventListener('click', async () => {
+    const z = $('pn-whatsapp').value.replace(/\D/g, ''), p = $('pn-edit-pin').value.trim();
+    if (z.length < 10) return toast('WhatsApp inválido.');
+    if (p && p.length !== 6) return toast('O PIN deve ter 6 dígitos.');
+    if (p && p !== storeConfig.pin) {
+      const { data } = await sb.from('lojas').select('id').eq('config_extra->>pin', p).limit(1);
+      if (data?.length && data[0].id !== storeId) return toast('Este PIN já está em uso!');
+      storeConfig.pin = p;
+    }
+    storeConfig.whatsapp_pedidos = z; $('pn-edit-pin').value = ''; syncToSupabase(); toast('Acessos salvos!');
+  });
+
+  // MODAL DE PRODUTOS
+  const renderAddonsForm = () => {
+    const b = $('pf-addons-list'); b.innerHTML = '';
+    currentAddons.forEach((ad, i) => {
+      const r = document.createElement('div'); r.className = 'flex justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border text-xs';
+      r.innerHTML = `<span class="font-bold">${ad.name} — ${parseNum(ad.price) > 0 ? fmtBRL(ad.price) : 'Grátis'}</span><button type="button" class="text-red-600 font-bold">✕</button>`;
+      r.lastChild.onclick = () => { currentAddons.splice(i, 1); renderAddonsForm(); }; b.appendChild(r);
+    });
+  };
+  $('btn-add-addon')?.addEventListener('click', () => {
+    const n = $('pf-new-addon-name').value.trim(); if (!n) return;
+    currentAddons.push({ name: n, price: parseNum($('pf-new-addon-price').value) });
+    $('pf-new-addon-name').value = $('pf-new-addon-price').value = ''; renderAddonsForm();
+  });
+  $('btn-show-new-cat')?.addEventListener('click', () => $('box-create-cat').classList.toggle('hidden'));
+  $('btn-save-new-cat')?.addEventListener('click', () => {
+    const v = $('input-new-cat').value.trim(); if (!v) return;
+    if (!categories.includes(v)) categories.push(v);
+    $('pf-cat').innerHTML = categories.map(c => `<option value="${c}" ${c===v?'selected':''}>${c}</option>`).join('');
+    $('input-new-cat').value = ''; $('box-create-cat').classList.add('hidden');
+  });
+  $('btn-quick-cat')?.addEventListener('click', () => { const n = prompt('Nova categoria:'); if (n?.trim() && !categories.includes(n.trim())) { categories.push(n.trim()); toast('Categoria criada!'); } });
+
+  const openForm = (id = null) => {
+    editingId = id; const p = products.find(x => x.id === id);
+    $('pf-title').textContent = p ? 'Editar Produto' : 'Novo Produto';
+    $('pf-cat').innerHTML = categories.map(c => `<option value="${c}" ${c===(p?.category||categories[0])?'selected':''}>${c}</option>`).join('');
+    $('pf-badge').value = p?.badge || ''; $('pf-name').value = p?.name || ''; $('pf-price').value = p?.price || ''; $('pf-desc').value = p?.desc || '';
+    $('pf-addon-max').value = p?.maxAddons > 0 ? p.maxAddons : '';
+    currentAddons = Array.isArray(p?.addons) ? p.addons.map(a => ({ ...a })) : []; renderAddonsForm();
+    pfRawSrc = '';
+    syncPfPhotoUI(p?.img || '');
+    $('pf-modal').classList.replace('hidden', 'flex');
+  };
+  $('pn-add')?.addEventListener('click', () => openForm());
+  $('pf-cancel')?.addEventListener('click', () => $('pf-modal').classList.replace('flex', 'hidden'));
+  $('pf-save')?.addEventListener('click', () => {
+    const n = $('pf-name').value.trim(); if (!n) return toast('Digite o nome do produto.');
+    if ($('pf-new-addon-name').value.trim()) currentAddons.push({ name: $('pf-new-addon-name').value.trim(), price: parseNum($('pf-new-addon-price').value) });
+    const im = $('pf-img'), d = { name: n, category: $('pf-cat').value || 'Categoria Principal', badge: $('pf-badge').value.trim(), price: $('pf-price').value.trim(), desc: $('pf-desc').value.trim(), img: im.classList.contains('hidden') ? '' : im.src, addons: [...currentAddons], maxAddons: parseInt($('pf-addon-max').value, 10) || 0 };
+    if (editingId) Object.assign(products.find(x => x.id === editingId), d); else products.push({ id: nextId++, paused: false, ...d });
+    $('pf-modal').classList.replace('hidden', 'flex');
+    $('pf-modal').classList.replace('flex', 'hidden'); renderPanel(); toast('Produto salvo!');
+  });
+
+  $('pn-copy')?.addEventListener('click', () => { navigator.clipboard.writeText($('pn-link').value); toast('Link copiado!'); });
+  $('btn-live')?.addEventListener('click', () => window.open('/' + currentSlug, '_blank'));
+  $('btn-logout-top')?.addEventListener('click', () => { if (confirm('Desconectar loja deste aparelho?')) { localStorage.removeItem('flashpedidos_session'); localStorage.removeItem('flashpedidos_cache_store'); location.reload(); } });
+
+  // LOGIN E CARREGAMENTO INICIAL
+  $('btn-do-login')?.addEventListener('click', async () => {
+    ativarSegundoPlano(false);
+    const pin = $('login-pin').value.trim(); if (pin.length !== 6) return toast('Digite o PIN de 6 dígitos.');
+    const btn = $('btn-do-login'); btn.textContent = 'Entrando...'; btn.disabled = true;
+    const { data } = await sb.from('lojas').select('*').eq('config_extra->>pin', pin).limit(1);
+    btn.textContent = 'Entrar e Manter Conectado'; btn.disabled = false;
+    if (!data?.length) return toast('PIN não encontrado.');
+    localStorage.setItem('flashpedidos_session', data[0].slug || slugify(data[0].nome));
+    localStorage.setItem('flashpedidos_cache_store', JSON.stringify(data[0]));
+    $('login-modal').classList.replace('flex', 'hidden'); hydrateStore(data[0]);
+  });
+
+  const params = new URLSearchParams(window.location.search), admId = params.get('id'), sess = localStorage.getItem('flashpedidos_session');
+  if (admId && params.get('admin') === 'true') {
+    sb.from('lojas').select('*').eq('id', admId).limit(1).then(({ data }) => { if (data?.length) hydrateStore(data[0]); });
+  } else if (sess) {
+    const cache = localStorage.getItem('flashpedidos_cache_store');
+    if (cache) { try { hydrateStore(JSON.parse(cache)); } catch (_) {} }
+    sb.from('lojas').select('*').then(({ data }) => {
+      const found = (data || []).find(r => slugify(r.slug || r.nome || '') === slugify(sess));
+      if (found) { localStorage.setItem('flashpedidos_cache_store', JSON.stringify(found)); hydrateStore(found); }
+      else if (!cache) $('login-modal').classList.replace('hidden', 'flex');
+    });
+  } else {
+    $('login-modal').classList.replace('hidden', 'flex');
+  }
+})();
+</script>
+</body>
+</html>
