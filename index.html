@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0066FF">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+<title>Flash Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f7fb;
+    --ink: #0f172a;
+    --wa-green: #25d366;
+    --petroleum: #111827;
+    --brand-blue: #0066FF;
+    --brand-blue-dark: #0052CC;
+    --brand-blue-soft: #eff6ff;
+    --brand-grad: linear-gradient(135deg, #0066FF 0%, #0052CC 100%);
+    --emerald-grad: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    --accent-red: #ea1d2c;
+    --accent-red-soft: #fdebec;
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  .field { width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .75rem .9rem; font-size: 15px; color: var(--ink); transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease; }
+  .field:focus { outline: none; border-color: #0f172a; box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08); }
+  .btn { display: block; width: 100%; border-radius: .9rem; padding: .9rem 1rem; font-weight: 700; font-size: 1rem; text-align: center; transition: transform .15s ease, box-shadow .2s ease, opacity .15s ease, background-color .15s ease; }
+  .btn:active { transform: scale(0.985); }
+  .hidden-input { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .pulse-dot { width: 10px; height: 10px; background: #fff; border-radius: 50%; display: inline-block; animation: pulse 1.8s infinite; }
+  .bg-petroleum { background-color: var(--petroleum); color: #fff; }
+  .glass-overlay { background: radial-gradient(circle at top, rgba(0, 102, 255, 0.32), rgba(7, 18, 42, 0.88)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .glass-modal { background: #ffffff; border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 28px 70px -16px rgba(4, 17, 45, 0.50), 0 0 0 1px rgba(0, 102, 255, 0.08); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* STOREFRONT (#LIVE & #PREVIEW) — ESTILO APP AMERICANO ULTRA LIMPO */
+  .store-shell { background: #f8fafc; min-height: 100vh; }
+  .store-header-card { background: #f8fafc; }
+  .store-checkout-card { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.06); border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 8px 26px -14px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.03); }
+  .store-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 12px; font-weight: 700; border-radius: 999px; }
+  .store-status-pill.aberto { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .store-status-pill.fechado { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+  .cat-pill { flex-shrink: 0; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 700; background: #eef1f6; color: #1e293b; transition: all .16s ease; white-space: nowrap; }
+  .cat-pill:hover { background: #e2e8f0; }
+  .cat-pill.active { background: #111827; color: #ffffff; box-shadow: 0 6px 14px -6px rgba(17, 24, 39, 0.45); }
+
+  .featured-card { cursor: pointer; display: flex; flex-direction: column; transition: transform .15s ease; }
+  .featured-card:active { transform: scale(0.985); }
+  .featured-img-box { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #e2e8f0; box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.16); }
+  .featured-img-box img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+  .featured-card:hover .featured-img-box img { transform: scale(1.03); }
+
+  .prod-card { position: relative; background: #ffffff; border-radius: 20px; padding: 14px; border: 1px solid rgba(15, 23, 42, 0.05); box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.03); transition: transform .15s ease, box-shadow .2s ease; }
+  .prod-card:hover { box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.15); }
+  .prod-card:active { transform: scale(0.99); }
+
+  .quick-add-btn { position: absolute; bottom: 8px; right: 8px; z-index: 10; width: 34px; height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 19px; line-height: 1; transition: transform .12s ease, background-color .15s ease, color .15s ease; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22); }
+  .quick-add-btn:active { transform: scale(0.88); }
+  .quick-add-btn.light { background: #ffffff; color: #111827; border: 1px solid rgba(15, 23, 42, 0.08); }
+  .quick-add-btn.dark { background: #1e293b; color: #ffffff; border: 2px solid #ffffff; }
+  .quick-add-btn.in-cart { background: #15803d; color: #ffffff; border: 2px solid #ffffff; font-size: 13px; }
+
+  .qty-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-red-soft); color: var(--accent-red); font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: transform .12s ease, background-color .15s ease; }
+  .qty-btn:active { transform: scale(0.92); }
+  .addon-qty-btn { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-red-soft); color: var(--accent-red); font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: transform .12s ease; }
+  .addon-qty-btn:active { transform: scale(0.92); }
+
+  #live .field,
+  #preview .field { background: #f8fafc; border-color: #e2e8f0; border-radius: .85rem; padding: .8rem .95rem; font-size: 14px; font-weight: 500; }
+  #live .field:focus,
+  #preview .field:focus { background: #ffffff; border-color: #111827; box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08); }
+  .wa-cta { background: linear-gradient(135deg, #25d366 0%, #16a34a 100%); color: #ffffff; box-shadow: 0 12px 24px -8px rgba(22, 163, 74, 0.45); }
+  .wa-cta:hover { filter: brightness(0.97); }
+
+  /* FLASH PEDIDOS BRAND UI (PAYWALL, EDITOR, PRE-MODAL & PIX) */
+  .fp-hero { background: linear-gradient(135deg, #0066FF 0%, #0052CC 100%); }
+  .pro-card { background: #ffffff; border: 1px solid rgba(0, 82, 204, 0.08); box-shadow: 0 10px 30px -14px rgba(0, 62, 165, 0.12), 0 2px 6px rgba(15, 23, 42, 0.03); }
+  .fp-cta { background: #0066FF; color: #ffffff; box-shadow: 0 12px 26px -8px rgba(0, 102, 255, 0.48); }
+  .fp-cta:hover { background: #0052CC; box-shadow: 0 14px 28px -8px rgba(0, 82, 204, 0.56); }
+  .fp-cta-emerald { background: #059669; color: #ffffff; box-shadow: 0 12px 24px -8px rgba(5, 150, 105, 0.44); }
+  .fp-cta-emerald:hover { background: #047857; }
+  .live-emerald-dot { width: 8px; height: 8px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); animation: pulse-green 1.8s infinite; display: inline-block; }
+  .modal-enter { animation: modalPop .26s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  #editor .field,
+  #paywall .field,
+  #wa-pre-modal .field,
+  #pix-modal .field { background: #f8fafc; border-color: #dbe3ef; border-radius: .85rem; padding: .8rem .95rem; font-size: 14.5px; }
+
+  #editor .field:focus,
+  #paywall .field:focus,
+  #wa-pre-modal .field:focus,
+  #pix-modal .field:focus { background: #ffffff; border-color: #0066FF; box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.14); }
+
+  .qr-frame { position: relative; background: #ffffff; border-radius: 1.5rem; padding: 14px; border: 1px solid #dbeafe; box-shadow: 0 12px 32px -12px rgba(0, 102, 255, 0.16); }
+  .qr-corner { position: absolute; width: 18px; height: 18px; border-color: #0066FF; border-style: solid; pointer-events: none; }
+  .qr-tl { top: 8px; left: 8px; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+  .qr-tr { top: 8px; right: 8px; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+  .qr-bl { bottom: 8px; left: 8px; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+  .qr-br { bottom: 8px; right: 8px; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 70% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+  @keyframes pulse-green { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); } 70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+  @keyframes modalPop { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+</style>
+</head>
+<body>
+
+<!-- PAYWALL INICIAL -->
+<div id="paywall" class="fixed inset-0 z-50 hidden items-center justify-center p-4 glass-overlay overflow-y-auto">
+  <div class="modal-enter relative my-auto w-full max-w-[395px] overflow-hidden rounded-[2rem] glass-modal text-center">
+
+    <button type="button" data-close-paywall aria-label="Fechar" class="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm font-bold text-white hover:bg-white/25 transition backdrop-blur-sm">✕</button>
+
+    <div id="pw-main-view">
+      <!-- Topo no Branding Flash Pedidos -->
+      <div class="fp-hero relative overflow-hidden px-6 pb-6 pt-6 text-white">
+        <div class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-12 -left-10 h-28 w-28 rounded-full bg-sky-300/20 blur-2xl"></div>
+
+        <div class="relative z-10 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+          <span class="live-emerald-dot"></span>
+          <span>Ativação imediata</span>
+        </div>
+
+        <div class="relative z-10 mt-3.5 flex items-center justify-center gap-3">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#0066FF] ring-2 ring-white/35 shadow-lg">
+            <img src="logo.png" alt="Flash Pedidos" class="h-full w-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <span style="display:none" class="h-full w-full items-center justify-center text-white">
+              <svg class="h-7 w-7" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 11-12h-6l-1-8z"/></svg>
+            </span>
+          </div>
+          <div class="text-left">
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-[22px] font-extrabold leading-none tracking-tight text-white">Flash Pedidos</h2>
+              <span class="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0066FF]">PRO</span>
+            </div>
+            <p class="mt-1 text-[12px] font-medium text-blue-100">Seu cardápio digital pronto para vender</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Corpo do Paywall -->
+      <div class="px-6 pb-6 pt-5">
+        <div class="rounded-2xl border border-blue-100 bg-[#f5f9ff] px-4 py-3.5">
+          <div class="flex items-baseline justify-center gap-1">
+            <span class="text-sm font-bold text-[#0066FF]">R$</span>
+            <span class="text-5xl font-extrabold tracking-tight text-slate-950">70</span>
+            <span class="text-sm font-bold text-slate-500">/mês</span>
+          </div>
+          <div class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-slate-600 shadow-sm border border-blue-100/80">
+            <span class="text-[#0066FF]">Menos de R$ 2,30/dia</span>
+            <span class="text-slate-300">•</span>
+            <span>Sem fidelidade</span>
+          </div>
+        </div>
+
+        <ul class="mt-4 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-left text-[13px] font-medium text-slate-700 leading-snug">
+          <li class="flex items-start gap-2.5">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0066FF]">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span><strong class="font-bold text-slate-950">0% de comissão</strong> nos pedidos pagos na entrega</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0066FF]">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span><strong class="font-bold text-slate-950">Pedidos já pagos no Pix</strong> com confirmação automática</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0066FF]">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span><strong class="font-bold text-slate-950">Saque no Pix na hora</strong> direto para sua conta</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0066FF]">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span><strong class="font-bold text-slate-950">Painel completo</strong> com alerta e impressão de comandas</span>
+          </li>
+        </ul>
+
+        <button type="button" id="btn-subscribe" class="btn fp-cta mt-5 flex items-center justify-center gap-2 rounded-2xl py-3.5 text-[15.5px] font-extrabold">
+          <span>Ativar meu cardápio agora
+        </button>
+
+        <button type="button" data-close-paywall class="btn mt-2.5 rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 hover:text-[#0066FF]">
+          Montar minha loja antes de pagar
+        </button>
+
+        <div class="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400">
+          <svg class="h-3.5 w-3.5 text-[#0066FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span>Acesso liberado na hora após o Pix</span>
+        </div>
+
+        <div class="mt-4 border-t border-slate-100 pt-3.5">
+          <button type="button" id="btn-show-login" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0066FF] transition">
+            <span>Já tenho conta</span>
+            <span class="text-[#0066FF] underline underline-offset-2">Entrar no painel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pw-login-view" class="hidden text-left">
+      <div class="h-1.5 w-full bg-[#0066FF]"></div>
+      <div class="px-6 pb-7 pt-7">
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0066FF] text-white shadow-lg shadow-blue-500/25">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+        </div>
+        <h2 class="text-2xl font-extrabold tracking-tight text-slate-950">Acessar painel</h2>
+        <p class="mt-1 text-sm text-slate-500">Digite o PIN de 6 dígitos cadastrado na sua loja.</p>
+        <input type="password" inputmode="numeric" id="login-pin" class="field mt-5 !rounded-2xl !py-3.5 !text-xl font-extrabold text-center tracking-[0.5em]" placeholder="••••••" maxlength="6">
+        <button type="button" id="btn-do-login" class="btn fp-cta mt-5 rounded-2xl py-3.5 text-[15px] font-extrabold">Entrar no Painel</button>
+        <button type="button" id="btn-back-to-pw" class="mt-4 block w-full text-center text-xs font-bold text-slate-500 hover:text-[#0066FF] transition">← Voltar para os planos</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TESTE GRÁTIS / CRIAR 1º PRODUTO -->
+<main id="editor" class="mx-auto max-w-md px-4 pb-28 pt-5 hidden">
+  <div class="fp-hero relative overflow-hidden rounded-3xl px-5 py-5 text-white shadow-xl shadow-blue-600/20">
+    <div class="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-2xl"></div>
+    <div class="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-sky-300/20 blur-2xl"></div>
+    <div class="relative z-10 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0066FF] ring-2 ring-white/35 shadow-sm">
+          <img src="logo.png" alt="Flash Pedidos" class="h-full w-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span style="display:none" class="h-full w-full items-center justify-center text-white">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 11-12h-6l-1-8z"/></svg>
+          </span>
+        </div>
+        <span class="text-sm font-extrabold tracking-tight text-white">Flash Pedidos</span>
+      </div>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+        <span class="live-emerald-dot"></span>
+        <span>Teste grátis • 1 min</span>
+      </span>
+    </div>
+    <h1 class="relative z-10 mt-4 text-2xl font-extrabold tracking-tight text-white">Monte seu cardápio digital</h1>
+    <p class="relative z-10 mt-1 text-[13px] font-medium text-blue-100 leading-relaxed">Coloque sua logo, adicione seu primeiro item e veja sua loja pronta na hora.</p>
+  </div>
+
+  <!-- Etapa 1: Identidade da Loja -->
+  <section class="pro-card mt-5 rounded-3xl p-5">
+    <div class="mb-4 flex items-center gap-2.5">
+      <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0066FF] text-xs font-extrabold text-white shadow-sm shadow-blue-500/30">1</span>
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-950">Identidade da loja</h2>
+        <p class="text-[11px] font-medium text-slate-500">Sua logo e o nome que os clientes vão ver</p>
+      </div>
+    </div>
+
+    <label class="flex items-center gap-4">
+      <span class="group relative flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-blue-200 bg-blue-50/40 transition hover:border-[#0066FF] hover:bg-blue-50">
+        <span id="logo-empty" class="flex flex-col items-center justify-center text-center text-[11px] font-bold text-slate-500">
+          <svg class="mb-1 h-6 w-6 text-[#0066FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Logo</span>
+        </span>
+        <img id="logo-img" alt="Logo" class="absolute inset-0 hidden h-full w-full object-cover">
+        <input id="logo-input" type="file" accept="image/*" class="hidden-input">
+      </span>
+      <span class="flex-1">
+        <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">Nome da loja</span>
+        <input id="store-name" class="field" type="text" maxlength="40" placeholder="Ex.: Loja Modelo">
+      </span>
+    </label>
+  </section>
+
+  <!-- Etapa 2: Primeiro Produto -->
+  <section class="pro-card mt-4 rounded-3xl p-5">
+    <div class="mb-4 flex items-center gap-2.5">
+      <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0066FF] text-xs font-extrabold text-white shadow-sm shadow-blue-500/30">2</span>
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-950">Seu primeiro produto</h2>
+        <p class="text-[11px] font-medium text-slate-500">Depois você pode cadastrar quantos itens quiser</p>
+      </div>
+    </div>
+
+    <label class="block">
+      <span class="relative flex h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-blue-200 bg-gradient-to-b from-blue-50/40 to-slate-50 transition hover:border-[#0066FF] hover:bg-blue-50/60">
+        <span id="prod-empty" class="flex flex-col items-center text-center text-xs font-bold text-slate-500">
+          <span class="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#0066FF] shadow-sm border border-blue-100">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </span>
+          <span class="text-slate-800">Toque para escolher a foto</span>
+          <span class="mt-0.5 text-[11px] font-medium text-slate-400">Ajuste automático para formato profissional</span>
+        </span>
+        <img id="prod-img" alt="Foto" class="absolute inset-0 hidden h-full w-full object-cover">
+        <input id="prod-input" type="file" accept="image/*" class="hidden-input">
+      </span>
+    </label>
+
+    <div class="mt-4 space-y-3.5">
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">Categoria</span>
+        <input id="prod-cat" class="field font-medium" type="text" value="Categoria Principal">
+      </label>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <label class="col-span-2 block">
+          <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">Nome do item</span>
+          <input id="prod-name" class="field font-medium" type="text" placeholder="Ex.: Item Destaque">
+        </label>
+        <label class="col-span-1 block">
+          <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">Preço (R$)</span>
+          <input id="prod-price" class="field font-bold" type="text" inputmode="decimal" placeholder="24,90">
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">Descrição</span>
+        <textarea id="prod-desc" class="field font-medium" rows="2" placeholder="Detalhes do seu produto..."></textarea>
+      </label>
+
+      <label class="block rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+        <span class="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-emerald-900">
+          <svg class="h-4 w-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+          <span>Seu WhatsApp (para receber pedidos)</span>
+        </span>
+        <input id="store-zap-free" class="field !bg-white font-semibold" type="tel" placeholder="Ex.: 48 99999-8888">
+      </label>
+    </div>
+  </section>
+
+  <!-- Etapa 3: Delivery e Taxas -->
+  <section class="pro-card mt-4 rounded-3xl p-5">
+    <div class="mb-3.5 flex items-center gap-2.5">
+      <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0066FF] text-xs font-extrabold text-white shadow-sm shadow-blue-500/30">3</span>
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-950">Entrega e taxas</h2>
+        <p class="text-[11px] font-medium text-slate-500">Defina opções de retirada ou taxa por bairro</p>
+      </div>
+    </div>
+
+    <div id="ed-bairros-list" class="space-y-2 mt-2"></div>
+
+    <div class="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+      <input id="ed-new-bairro-name" class="field !py-2.5 !text-xs flex-1" type="text" placeholder="Ex.: Bairro Centro">
+      <input id="ed-new-bairro-fee" class="field !py-2.5 !text-xs w-24" type="text" inputmode="decimal" placeholder="R$ 5,00">
+      <button type="button" id="ed-add-bairro" class="shrink-0 rounded-xl bg-[#0066FF] px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#0052CC] transition">+ Add</button>
+    </div>
+  </section>
+
+  <button type="button" id="btn-preview" class="btn fp-cta mt-6 flex items-center justify-center gap-2 rounded-2xl py-4 text-[15.5px] font-extrabold">
+    <span>Ver meu cardápio digital pronto</span>
+    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+  </button>
+</main>
+
+<!-- PRÉVIA DO TESTE GRÁTIS -->
+<section id="preview" class="store-shell mx-auto hidden max-w-md pb-36 sm:my-4 sm:rounded-[2rem] sm:shadow-xl sm:border sm:border-slate-200/80 overflow-x-clip">
+  <div class="bg-[#0066FF] px-4 py-2 text-center text-[11px] font-bold tracking-wide text-white">
+    ✨ Prévia ao vivo • Assim seus clientes vão ver sua loja
+  </div>
+
+  <div class="store-header-card px-4 pt-5 pb-3">
+    <div class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-[3px] border-white shadow-md ring-1 ring-slate-900/5 bg-white">
+      <img id="pv-logo" alt="" class="hidden h-full w-full object-cover"><span id="pv-logo-fallback" class="text-3xl">🛍️</span>
+    </div>
+    <h1 id="pv-store" class="mt-2.5 text-[22px] font-extrabold tracking-tight text-slate-950 leading-tight"></h1>
+    <div class="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-slate-700">
+      <span class="text-slate-950 font-extrabold">★ 5.0</span>
+      <span class="text-slate-300">•</span>
+      <span>25-35 min</span>
+    </div>
+    <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+      <span class="store-status-pill aberto">● Aberto agora</span>
+      <span class="text-[13px] font-semibold text-slate-600">Sem pedido mínimo</span>
+    </div>
+  </div>
+
+  <div class="px-4 pt-3 space-y-6">
+    <div class="space-y-3">
+      <h3 id="pv-badge-cat" class="font-extrabold text-[13px] uppercase tracking-wider text-slate-900">Categoria Principal</h3>
+      <article class="prod-card flex gap-3.5 items-center">
+        <div class="min-w-0 flex-1 pr-1">
+          <h2 id="pv-title-price" class="font-extrabold text-slate-950 text-[15.5px] leading-snug"></h2>
+          <p id="pv-desc" class="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed"></p>
+          <div class="mt-3 inline-flex items-center gap-3 rounded-full bg-slate-50 border border-slate-200/80 px-1.5 py-1">
+            <button type="button" id="pv-qty-minus" class="qty-btn !w-7 !h-7 !text-base">-</button>
+            <span id="pv-qty-val" class="text-sm font-extrabold text-slate-900 min-w-[16px] text-center">1</span>
+            <button type="button" id="pv-qty-plus" class="qty-btn !w-7 !h-7 !text-base">+</button>
+          </div>
+        </div>
+        <div id="pv-photo-box" class="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/5">
+          <img id="pv-photo" alt="" class="h-full w-full object-cover">
+        </div>
+      </article>
+    </div>
+
+    <div class="store-checkout-card space-y-4">
+      <div class="text-center pb-1">
+        <h3 class="font-extrabold text-slate-950 text-base tracking-tight">Finalizar pedido</h3>
+        <p class="text-xs font-medium text-slate-400 mt-0.5">Faça um pedido teste para ver chegando no seu WhatsApp</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Seus dados e entrega</span>
+        <input type="text" id="pv-name-input" class="field" placeholder="Seu nome" value="Cliente Teste">
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="pv-street" class="field col-span-2" placeholder="Nome da rua" value="Rua Principal">
+          <input type="text" id="pv-number" class="field col-span-1" placeholder="Nº" value="10">
+        </div>
+        <select id="pv-bairro" class="field"></select>
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Pagamento e observações</span>
+        <select id="pv-payment" class="field"></select>
+        <textarea id="pv-obs" class="field" rows="2" placeholder="Observações..."></textarea>
+      </div>
+
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3.5 flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-600">Total do pedido</span>
+        <span id="pv-total-val" class="text-2xl font-black tracking-tight text-slate-950">R$ 0,00</span>
+      </div>
+
+      <button type="button" id="pv-btn-order" class="btn wa-cta flex items-center justify-center gap-2 rounded-2xl py-3.5">
+        <span class="pulse-dot"></span>
+        <span>Peça agora no WhatsApp</span>
+      </button>
+
+      <button type="button" id="btn-back" class="block w-full pt-1 text-center text-xs font-bold text-slate-400 hover:text-slate-700 underline transition">← Voltar e editar minha loja</button>
+    </div>
+
+    <footer class="pt-1 pb-2 text-center">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200/80 px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 shadow-sm">
+        <span class="inline-block h-2 w-2 rounded-full bg-[#0066FF]"></span>
+        <span>Cardápio digital por <strong class="font-extrabold text-slate-600">Flash Pedidos</strong></span>
+      </span>
+    </footer>
+  </div>
+
+  <div class="fixed inset-x-0 bottom-0 z-40 border-t border-blue-100 bg-white/95 px-4 pt-3 pb-5 backdrop-blur-md shadow-[0_-10px_30px_rgba(0,102,255,0.08)]">
+    <div class="mx-auto max-w-md">
+      <button type="button" id="btn-activate" class="btn fp-cta flex items-center justify-center gap-2 rounded-2xl py-3.5 text-[15.5px] font-extrabold">
+        <span>Ativar meu cardápio por R$ 70/mês</span>
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- CADASTRO DE WHATSAPP + PIN ANTES DO PIX -->
+<div id="wa-pre-modal" class="fixed inset-0 z-[56] hidden items-center justify-center p-4 glass-overlay overflow-y-auto">
+  <div class="modal-enter relative my-auto w-full max-w-[385px] overflow-hidden rounded-[2rem] glass-modal text-center">
+    <div class="h-1.5 w-full bg-[#0066FF]"></div>
+    <button type="button" id="wa-pre-close" aria-label="Fechar" class="absolute right-4 top-5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500 hover:bg-slate-200 transition">✕</button>
+
+    <div class="px-6 pb-7 pt-7">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#0066FF]">
+        Passo 1 de 2 • Acesso Seguro
+      </span>
+
+      <div class="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0066FF] text-white shadow-lg shadow-blue-500/25">
+        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+      </div>
+
+      <h2 class="mt-3.5 text-2xl font-extrabold tracking-tight text-slate-950">Crie seu acesso</h2>
+      <p class="mt-1.5 text-[13px] font-medium text-slate-500 leading-relaxed">Informe seu WhatsApp e crie um PIN de 6 dígitos para acessar o <strong class="text-slate-800">Gestor Flash Pedidos</strong>.</p>
+
+      <div class="mt-5 space-y-3 text-left">
+        <div>
+          <label for="pre-zap-input" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">WhatsApp com DDD</label>
+          <input type="tel" id="pre-zap-input" class="field !rounded-2xl !py-3.5 !text-base font-extrabold text-center" placeholder="Ex.: 48 99999-8888" maxlength="15">
+        </div>
+        <div>
+          <label for="pre-pin-input" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Crie seu PIN (6 números)</label>
+          <input type="password" inputmode="numeric" id="pre-pin-input" class="field !rounded-2xl !py-3.5 !text-xl font-extrabold text-center tracking-[0.45em]" placeholder="••••••" maxlength="6">
+        </div>
+      </div>
+
+      <button type="button" id="btn-pre-zap-continue" class="btn fp-cta mt-6 flex items-center justify-center gap-2 rounded-2xl py-3.5 text-[15.5px] font-extrabold">
+        <span>Continuar para o Pix</span>
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+      </button>
+
+      <p class="mt-3.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400">
+        <svg class="h-3.5 w-3.5 text-[#0066FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        <span>Seus dados ficam protegidos com criptografia</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- PIX DA ASSINATURA R$ 70 -->
+<div id="pix-modal" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 glass-overlay overflow-y-auto">
+  <div class="modal-enter relative my-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] glass-modal text-center">
+    <div class="h-1.5 w-full bg-[#0066FF]"></div>
+    <button type="button" id="pix-close" aria-label="Fechar" class="absolute right-4 top-5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500 hover:bg-slate-200 transition">✕</button>
+
+    <div class="px-6 pb-6 pt-6">
+      <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-[11px] font-extrabold text-emerald-800">
+        <span class="live-emerald-dot"></span>
+        <span>Aguardando pagamento automático</span>
+      </div>
+
+      <h2 class="mt-3 text-xl font-extrabold tracking-tight text-slate-950">Assinatura Flash Pedidos Pro</h2>
+      <p class="mt-0.5 text-xs font-bold text-slate-500">Valor mensal: <span class="text-sm font-extrabold text-[#0066FF]">R$ 70,00</span> • Liberação imediata</p>
+
+      <div class="qr-frame mx-auto mt-4 inline-block">
+        <span class="qr-corner qr-tl"></span>
+        <span class="qr-corner qr-tr"></span>
+        <span class="qr-corner qr-bl"></span>
+        <span class="qr-corner qr-br"></span>
+        <div id="pix-qr" class="flex h-48 w-48 items-center justify-center rounded-xl bg-white p-1.5 text-xs font-bold text-slate-400"></div>
+      </div>
+
+      <div class="mt-4 text-left">
+        <span class="mb-1 block text-center text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">Pix Copia e Cola</span>
+        <textarea id="pix-code" class="field !rounded-xl !py-2.5 font-mono !text-[11px] text-center text-slate-600 resize-none" rows="2" readonly></textarea>
+      </div>
+
+      <button type="button" id="pix-copy" class="btn fp-cta-emerald mt-3.5 flex items-center justify-center gap-2 rounded-2xl py-3.5 text-[15px] font-extrabold">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        <span>Copiar código Pix</span>
+      </button>
+
+      <div class="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-blue-100/80 bg-[#f5f9ff] p-2.5 text-[10.5px] font-bold text-slate-600">
+        <div class="flex flex-col items-center gap-1">
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#0066FF] text-[10px] font-extrabold text-white">1</span>
+          <span>Copie o código</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#0066FF] text-[10px] font-extrabold text-white">2</span>
+          <span>Pague no banco</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-extrabold text-white">3</span>
+          <span>Acesso na hora</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CARDÁPIO AO VIVO DO CLIENTE (#LIVE) — ESTILO APP AMERICANO -->
+<section id="live" class="store-shell mx-auto hidden max-w-md pb-28 relative sm:my-4 sm:rounded-[2rem] sm:shadow-xl sm:border sm:border-slate-200/80 overflow-x-clip">
+  <!-- Cabeçalho compacto estilo app -->
+  <div class="store-header-card">
+    <!-- CAPA DE PONTA A PONTA (OPCIONAL) -->
+    <div id="lv-banner-wrap" class="hidden relative h-36 sm:h-40 w-full overflow-hidden bg-slate-200">
+      <img id="lv-banner" alt="Capa da loja" class="h-full w-full object-cover">
+      <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"></div>
+    </div>
+
+    <header id="lv-header" class="px-4 pb-2 pt-5 text-left relative z-10">
+      <div class="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border-[3px] border-white shadow-md ring-1 ring-slate-900/10 bg-white">
+        <img id="lv-logo" alt="" class="hidden h-full w-full object-cover"><span id="lv-logo-fb" class="text-3xl">🛍️</span>
+      </div>
+
+      <h1 id="lv-store" class="mt-2.5 text-[22px] font-extrabold tracking-tight text-slate-950 leading-tight"></h1>
+
+      <div class="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-slate-700">
+        <span class="font-extrabold text-slate-950">★ 5.0</span>
+        <span class="text-slate-400">•</span>
+        <span id="lv-delivery-time">25-35 min</span>
+      </div>
+
+      <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+        <span id="lv-status-pill" class="store-status-pill aberto">● Aberto agora</span>
+        <p id="lv-min-order" class="text-[13px] font-semibold text-slate-600">Sem pedido mínimo</p>
+      </div>
+
+      <!-- Barra de busca -->
+      <div class="relative mt-3.5">
+        <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="search" id="lv-search" autocomplete="off" class="w-full rounded-full bg-[#eef1f6] py-2.5 pl-10 pr-9 text-[13.5px] font-medium text-slate-800 placeholder-slate-500 border border-transparent focus:bg-white focus:border-slate-300 focus:outline-none transition" placeholder="Buscar no cardápio">
+        <button type="button" id="lv-search-clear" aria-label="Limpar busca" class="hidden absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 items-center justify-center rounded-full bg-slate-300/80 text-[10px] font-extrabold text-slate-700">✕</button>
+      </div>
+
+      <!-- Pílulas de categorias deslizáveis -->
+      <nav id="lv-cats-bar" class="mt-3 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></nav>
+    </header>
+  </div>
+
+  <div class="px-4 pt-3 space-y-6">
+    <!-- Vitrine Mais Vendidos (Grade 2 colunas) -->
+    <div id="lv-featured-section" class="hidden">
+      <div class="flex items-center gap-1.5 mb-3">
+        <span class="text-base leading-none">🔥</span>
+        <h2 class="text-[17px] font-extrabold tracking-tight text-slate-950">Mais Vendidos</h2>
+      </div>
+      <div id="lv-featured-grid" class="grid grid-cols-2 gap-3.5"></div>
+    </div>
+
+    <!-- Lista de categorias e produtos -->
+    <div id="lv-list" class="space-y-6"></div>
+
+    <!-- Checkout organizado em cartão branco -->
+    <div id="order-box" class="store-checkout-card space-y-4">
+      <div class="text-center pb-1">
+        <h3 class="font-extrabold text-slate-950 text-base tracking-tight">Finalizar pedido</h3>
+        <p class="text-xs font-medium text-slate-400 mt-0.5">Preencha seus dados para entrega ou retirada</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Seus dados</span>
+        <input type="text" id="order-name" class="field" placeholder="Seu nome">
+        <input type="tel" id="order-phone" class="field" placeholder="Seu WhatsApp com DDD (Ex.: 48 99999-8888)" maxlength="15">
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Entrega</span>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="order-street" class="field col-span-2" placeholder="Endereço">
+          <input type="text" id="order-number" class="field col-span-1" placeholder="Nº">
+        </div>
+        <select id="order-bairro" class="field"></select>
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Pagamento e observações</span>
+        <select id="order-payment" class="field"></select>
+        <textarea id="order-obs" class="field" rows="2" placeholder="Observações..."></textarea>
+      </div>
+
+      <!-- PEDIDO EXPRESS (+R$ 2,99) -->
+      <div id="order-priority-box" class="hidden rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-yellow-50 p-3.5 shadow-sm">
+        <label class="flex items-start justify-between gap-3 cursor-pointer select-none">
+          <div class="flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span>⚡</span><span class="font-black text-xs text-slate-900 uppercase">Pedido Express</span>
+              <span class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">+ R$ 2,99</span>
+            </div>
+            <p class="text-[11px] font-medium text-slate-600 mt-1">Quer receber mais rápido? Ative o Pedido Express para passar na frente da fila!</p>
+          </div>
+          <input type="checkbox" id="order-priority" class="mt-1 h-5 w-5 rounded accent-amber-500 shrink-0">
+        </label>
+      </div>
+
+      <div class="rounded-2xl p-4 bg-slate-50 border border-slate-200/80 space-y-1.5 text-sm">
+        <div class="flex justify-between text-slate-600"><span>Subtotal itens:</span><span id="cart-subtotal" class="font-semibold text-slate-800">R$ 0,00</span></div>
+        <div class="flex justify-between text-slate-600"><span>Taxa de entrega:</span><span id="cart-fee" class="font-semibold text-slate-800">R$ 0,00</span></div>
+        <div id="cart-priority-row" class="hidden justify-between text-amber-700 font-bold"><span>⚡ Pedido Express:</span><span>+ R$ 2,99</span></div>
+        <div id="cart-service-row" class="hidden flex-col text-xs text-slate-500 font-normal">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1">
+              <span>Taxa de Serviço:</span>
+              <button type="button" id="btn-info-service-fee" aria-label="Informações sobre a Taxa de Serviço" class="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-slate-200 text-[9px] font-bold text-slate-600 hover:bg-slate-300 transition">ⓘ</button>
+            </span>
+            <span class="font-medium text-slate-600">+ R$ 0,99</span>
+          </div>
+          <p id="info-service-fee-box" class="hidden mt-1.5 rounded-xl bg-white border border-slate-200 px-2.5 py-2 text-[11px] font-normal leading-snug text-slate-600">
+            Valor cobrado ao consumidor para manter tecnologia, segurança e suporte da plataforma, sem interferir nos valores da loja.
+          </p>
+        </div>
+        <div class="flex items-center justify-between border-t border-slate-200/80 pt-2.5 text-base font-bold text-slate-900"><span>Total:</span><span id="cart-total" class="text-2xl font-black tracking-tight text-slate-950">R$ 0,00</span></div>
+      </div>
+
+      <div id="closed-warning" class="hidden rounded-2xl p-4 text-center border border-red-200 bg-red-50"><span id="closed-msg" class="font-black text-red-700 text-sm">⏰ Loja Fechada no momento</span></div>
+      <button type="button" id="btn-send-whatsapp" class="btn wa-cta flex items-center justify-center gap-2 rounded-2xl py-3.5"><span class="pulse-dot"></span><span class="text-base font-extrabold">Peça agora no WhatsApp</span></button>
+    </div>
+
+    <!-- Rodapé discreto da marca -->
+    <footer class="pt-1 pb-2 text-center">
+      <a href="/" class="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200/80 px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 hover:text-[#0066FF] hover:border-blue-200 transition shadow-sm">
+        <span class="inline-block h-2 w-2 rounded-full bg-[#0066FF]"></span>
+        <span>Cardápio digital por <strong class="font-extrabold text-slate-600">Flash Pedidos</strong></span>
+      </a>
+    </footer>
+  </div>
+</section>
+
+<!-- BARRA FLUTUANTE DA SACOLA -->
+<button type="button" id="barra-sacola" onclick="document.getElementById('order-box')?.scrollIntoView({behavior:'smooth',block:'start'})" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-[26rem] items-center justify-between rounded-full bg-[#111827] border border-white/10 px-5 py-3.5 text-white shadow-[0_16px_36px_-8px_rgba(15,23,42,0.55)] active:scale-[0.98] transition">
+  <span class="flex items-center gap-2.5 text-[15px] font-extrabold">
+    <span id="sacola-qtd">Ver sacola</span>
+  </span>
+  <span class="flex items-center gap-2 text-[15px] font-extrabold">
+    <span id="sacola-subtotal">R$ 0,00</span>
+    <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+    </svg>
+  </span>
+</button>
+
+<!-- MODAL DO PRODUTO (FOTO DE PONTA A PONTA) -->
+<div id="modal-produto" onclick="this.classList.replace('flex','hidden')" class="fixed inset-0 z-[9990] hidden items-end sm:items-center justify-center bg-slate-950/75 sm:p-4 backdrop-blur-sm">
+  <div onclick="event.stopPropagation()" class="modal-enter w-full max-w-md max-h-[90vh] flex flex-col rounded-t-[2rem] sm:rounded-[2rem] bg-white shadow-2xl overflow-hidden">
+    <div id="mp-img-wrap" class="relative h-64 sm:h-72 w-full bg-slate-100 shrink-0 hidden">
+      <img id="mp-img" src="" alt="" class="h-full w-full object-cover">
+      <div class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/30 to-transparent"></div>
+      <button type="button" onclick="document.getElementById('modal-produto').classList.replace('flex','hidden')" class="absolute top-3.5 right-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-slate-950/65 text-white text-sm font-black backdrop-blur-md hover:bg-slate-950/85 transition">✕</button>
+    </div>
+    <div class="p-5 overflow-y-auto flex-1 space-y-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="mp-badge" class="hidden mb-1.5 inline-block rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"></span>
+          <h3 id="mp-name" class="text-xl font-extrabold tracking-tight text-slate-950 leading-tight"></h3>
+          <p id="mp-price" class="mt-1 text-base font-extrabold text-emerald-700"></p>
+        </div>
+        <button type="button" id="mp-close-noimg" onclick="document.getElementById('modal-produto').classList.replace('flex','hidden')" class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 text-sm font-black shrink-0 hover:bg-slate-200 transition">✕</button>
+      </div>
+      <p id="mp-desc" class="text-sm text-slate-600 whitespace-pre-line leading-relaxed"></p>
+      <div id="mp-addons-wrap" class="hidden pt-3.5 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Adicionais</span>
+          <span id="mp-addons-limit" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600"></span>
+        </div>
+        <div id="mp-addons-list" class="space-y-1.5"></div>
+      </div>
+    </div>
+    <div class="border-t border-slate-100 bg-white p-4 flex items-center gap-3 shrink-0 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)]">
+      <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+        <button type="button" id="mp-qty-minus" class="qty-btn !w-8 !h-8">-</button>
+        <span id="mp-qty-val" class="text-base font-extrabold text-slate-950 min-w-[20px] text-center">1</span>
+        <button type="button" id="mp-qty-plus" class="qty-btn !w-8 !h-8">+</button>
+      </div>
+      <button type="button" id="mp-btn-confirm" class="flex-1 rounded-2xl bg-petroleum py-3.5 px-4 text-sm font-extrabold text-white shadow-lg active:scale-[0.98] transition">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR PEDIDO -->
+<div id="modal-confirmar-pedido" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+  <div class="modal-enter w-full max-w-sm overflow-hidden rounded-[2rem] bg-white text-center shadow-2xl">
+    <div class="h-1.5 w-full bg-slate-900"></div>
+    <div class="p-6">
+      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-2xl">🛍️</div>
+      <h3 class="text-lg font-extrabold text-slate-950">Confirmar Pedido?</h3>
+      <p class="text-xs font-medium text-slate-500 mt-1">Total a pagar: <strong id="confirmar-valor-total" class="text-2xl font-black tracking-tight text-slate-950 block mt-1">R$ 0,00</strong></p>
+      <button type="button" id="btn-sim-confirmar" class="w-full rounded-2xl py-3.5 mt-5 text-sm font-extrabold text-white shadow-lg bg-petroleum active:scale-[0.98] transition">SIM, ENVIAR PEDIDO AGORA</button>
+      <button type="button" onclick="document.getElementById('modal-confirmar-pedido').classList.replace('flex', 'hidden')" class="mt-3.5 text-xs font-bold text-slate-400 hover:text-slate-600 underline transition">Ainda não, quero revisar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PIX AUTOMÁTICO DO CLIENTE -->
+<div id="modal-pix-online" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+  <div class="modal-enter w-full max-w-sm overflow-hidden rounded-[2rem] bg-white text-center shadow-2xl">
+    <div class="h-1.5 w-full bg-emerald-500"></div>
+    <div class="p-6">
+      <div id="pix-online-aguardando">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-extrabold text-emerald-800 mb-2">
+          <span class="live-emerald-dot"></span>
+          <span>PIX AUTOMÁTICO</span>
+        </span>
+        <h3 class="text-lg font-extrabold text-slate-950">Pague para enviar à cozinha</h3>
+        <div id="pix-online-qr-box" class="my-4 mx-auto flex h-52 w-52 items-center justify-center rounded-2xl border border-slate-200 p-2.5 bg-white shadow-sm overflow-hidden"></div>
+        <p id="pix-online-valor-txt" class="text-lg font-black text-slate-950 mb-3">Total: R$ 0,00</p>
+        <button type="button" id="btn-copiar-pix-online" class="w-full rounded-2xl bg-slate-950 py-3.5 text-xs font-extrabold text-white shadow-md mb-2 active:scale-[0.98] transition">📋 Copiar Código Pix (Copia e Cola)</button>
+        <button type="button" id="btn-cancelar-pix-online" class="mt-3 text-[11px] font-semibold text-slate-400 hover:text-slate-600 underline transition">Cancelar e escolher outra forma</button>
+      </div>
+      <div id="pix-online-aprovado" class="hidden py-2">
+        <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl">✅</div>
+        <h3 class="text-lg font-extrabold text-emerald-700 mb-4">Pagamento Aprovado!</h3>
+        <a id="btn-ir-whatsapp-pago" href="#" target="_blank" class="block w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-lg">📲 ENVIAR PEDIDO PAGO NO WHATSAPP</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="pointer-events-none fixed inset-x-4 top-4 z-[99] mx-auto hidden max-w-sm rounded-2xl px-5 py-3.5 text-center text-sm font-bold bg-petroleum text-white shadow-2xl"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const sb = window.supabase.createClient('https://hgkymwpnxtjlmvziizmw.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhna3ltd3BueHRqbG12emlpem13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODcxMTQsImV4cCI6MjEwOTQ2MzExNH0.bm5yKtIhX4MiDQ3RxUFm0DduXd21L8LY-ELMetHXWvE');
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3200); };
+  const parseNum = r => { if (!r) return 0; const n = parseFloat(String(r).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const fmtBRL = r => (typeof r === 'number' ? r : parseNum(r)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const slug = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'loja';
+  const normTxt = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const show = s => { ['editor', 'preview', 'live'].forEach(id => $(id)?.classList.toggle('hidden', id !== s)); window.scrollTo(0, 0); };
+
+  let products = [], cart = {}, selectedAddons = {}, storeId = null, currentSlug = '', storeWhatsapp = '', pvQty = 1, pixInterval = null, orderBoxVisible = false, searchTerm = '';
+  let storeConfig = { pin: '', banner_url: '', tempo_entrega: '25-35 min', obsPlaceholder: 'Detalhes para o pedido...', pedido_minimo: 0, flash_parceiros_ativo: false, pedido_express_ativo: false, pedido_prioritario_ativo: false, paymentMethods: { pix: true, card: true, cash: true }, bairros: [{ nome: 'Retirar no local', taxa: 0 }, { nome: 'Centro (Exemplo)', taxa: 5 }], horario_abertura: '', horario_fechamento: '', dias_funcionamento: [0,1,2,3,4,5,6], pedidos: [], whatsapp_pedidos: '' };
+
+  const isParceiroAtivo = () => {
+    if (typeof storeConfig.flash_parceiros_ativo === 'boolean') return storeConfig.flash_parceiros_ativo;
+    return !!(storeConfig.woovi_conectado || storeConfig.woovi_pix_key);
+  };
+
+  const isExpressDisponivel = () => {
+    if (!isParceiroAtivo()) return false;
+    if (typeof storeConfig.pedido_express_ativo === 'boolean') return storeConfig.pedido_express_ativo;
+    return storeConfig.pedido_prioritario_ativo !== false;
+  };
+
+  const isStoreOpen = () => {
+    const dias = Array.isArray(storeConfig.dias_funcionamento) ? storeConfig.dias_funcionamento.map(Number) : [0,1,2,3,4,5,6];
+    if (!dias.length) return false;
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    const day = now.getDay(), prevDay = (day + 6) % 7, currentMins = now.getHours() * 60 + now.getMinutes();
+    const ab = String(storeConfig.horario_abertura || '').trim(), fe = String(storeConfig.horario_fechamento || '').trim();
+    if (!ab || !fe) return dias.includes(day);
+    const [hA, mA] = ab.split(':').map(Number), [hF, mF] = fe.split(':').map(Number);
+    if ([hA, mA, hF, mF].some(isNaN)) return dias.includes(day);
+    const openMins = hA * 60 + mA, closeMins = hF * 60 + mF;
+    if (openMins === closeMins) return ab === '00:00' ? dias.includes(day) : false;
+    if (closeMins > openMins) return dias.includes(day) && currentMins >= openMins && currentMins < closeMins;
+    return (dias.includes(day) && currentMins >= openMins) || (dias.includes(prevDay) && currentMins < closeMins);
+  };
+
+  const atualizarStatusLoja = () => {
+    const aberto = isStoreOpen();
+    const pill = $('lv-status-pill');
+    if (pill) { pill.textContent = aberto ? '● Aberto agora' : '● Fechado agora'; pill.className = 'store-status-pill ' + (aberto ? 'aberto' : 'fechado'); }
+    const minEl = $('lv-min-order');
+    if (minEl) { const minV = parseNum(storeConfig.pedido_minimo); minEl.textContent = minV > 0 ? `Pedido mín. ${fmtBRL(minV)}` : 'Sem pedido mínimo'; }
+    const timeEl = $('lv-delivery-time');
+    if (timeEl) { timeEl.textContent = (storeConfig.tempo_entrega || '').trim() || '25-35 min'; }
+    const btnSend = $('btn-send-whatsapp'), warn = $('closed-warning'), closedMsg = $('closed-msg');
+    if (btnSend && warn) {
+      btnSend.classList.toggle('hidden', !aberto);
+      warn.classList.toggle('hidden', aberto);
+      if (!aberto && closedMsg) {
+        const ab = String(storeConfig.horario_abertura || '').trim();
+        closedMsg.textContent = ab ? `⏰ Loja Fechada no momento • Abre às ${ab}` : '⏰ Loja Fechada no momento';
+      }
+    }
+    return aberto;
+  };
+
+  const desenharQr = (box, data, brCode) => {
+    const raw = data.qr_code_base64 || data.qr_code_image || data.qrCodeImage || '';
+    const fb = () => { if (typeof qrcode === 'function' && brCode) { const q = qrcode(0, 'M'); q.addData(brCode); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); if (box.firstElementChild) box.firstElementChild.style.cssText = 'width:100%;height:100%'; } };
+    if (raw && String(raw).trim().length > 10) {
+      let src = String(raw).trim(); if (!src.startsWith('http') && !src.startsWith('data:image')) src = 'data:image/png;base64,' + src;
+      box.innerHTML = ''; const img = document.createElement('img'); img.className = 'h-full w-full object-contain'; img.onerror = fb; img.src = src; box.appendChild(img);
+    } else fb();
+  };
+
+  document.querySelectorAll('[data-close-paywall]').forEach(el => el.addEventListener('click', () => { $('paywall')?.classList.replace('flex', 'hidden'); $('editor')?.classList.remove('hidden'); }));
+  $('btn-show-login')?.addEventListener('click', () => { $('pw-main-view').classList.add('hidden'); $('pw-login-view').classList.remove('hidden'); $('login-pin').focus(); });
+  $('btn-back-to-pw')?.addEventListener('click', () => { $('pw-login-view').classList.add('hidden'); $('pw-main-view').classList.remove('hidden'); });
+
+  const bindImg = (inp, img, emp) => $(inp)?.addEventListener('change', e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader(); r.onload = ev => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), sz = Math.min(im.width, im.height); c.width = c.height = 800; c.getContext('2d').drawImage(im, (im.width-sz)/2, (im.height-sz)/2, sz, sz, 0, 0, 800, 800); $(img).src = c.toDataURL('image/jpeg', 0.85); $(img).classList.remove('hidden'); $(emp)?.classList.add('hidden'); }; im.src = ev.target.result; }; r.readAsDataURL(f);
+  });
+  bindImg('logo-input', 'logo-img', 'logo-empty'); bindImg('prod-input', 'prod-img', 'prod-empty');
+
+  const renderEdBairros = () => {
+    const box = $('ed-bairros-list'); if (!box) return; box.innerHTML = '';
+    storeConfig.bairros.forEach((b, idx) => {
+      const r = document.createElement('div'); r.className = 'flex items-center justify-between p-2 rounded-xl bg-slate-50 border text-xs';
+      r.innerHTML = `<span class="font-bold">${escHtml(b.nome)} — ${b.taxa > 0 ? fmtBRL(b.taxa) : 'Grátis'}</span><button type="button" class="text-red-600 font-bold px-2">✕</button>`;
+      r.lastChild.onclick = () => { storeConfig.bairros.splice(idx, 1); renderEdBairros(); }; box.appendChild(r);
+    });
+  };
+  $('ed-add-bairro')?.addEventListener('click', () => { const n = $('ed-new-bairro-name').value.trim(); if (!n) return toast('Digite o bairro.'); storeConfig.bairros.push({ nome: n, taxa: parseNum($('ed-new-bairro-fee').value) }); $('ed-new-bairro-name').value = $('ed-new-bairro-fee').value = ''; renderEdBairros(); });
+  renderEdBairros();
+
+  const populateSelectors = () => {
+    ['pv-bairro', 'order-bairro'].forEach(id => { const s = $(id); if (!s) return; s.innerHTML = ''; (storeConfig.bairros?.length ? storeConfig.bairros : [{ nome: 'Grátis', taxa: 0 }]).forEach(b => { const o = document.createElement('option'); o.value = b.taxa; o.dataset.nome = b.nome; o.textContent = `${b.nome} (${b.taxa > 0 ? '+' + fmtBRL(b.taxa) : 'Grátis'})`; s.appendChild(o); }); });
+    ['pv-payment', 'order-payment'].forEach(id => {
+      const s = $(id); if (!s) return; s.innerHTML = ''; const p = storeConfig.paymentMethods || { pix: true, pixManual: true, card: true, cash: true };
+      const pixAutoAtivo = (id === 'pv-payment') ? (p.pix !== false) : (isParceiroAtivo() && !!(storeConfig.woovi_conectado || storeConfig.mp_conectado || storeConfig.woovi_pix_key) && p.pix !== false);
+      if (p.pix !== false) s.innerHTML += `<option value="Pix Automático" data-ativo="${pixAutoAtivo ? '1' : '0'}">⚡ Pix Automático (Aprovação automática)</option>`;
+      if (p.pixManual !== false) s.innerHTML += '<option value="Pix Manual">📲 Pix Manual</option>';
+      if (p.card !== false) s.innerHTML += '<option value="Cartão na Entrega">💳 Cartão na Entrega</option>';
+      if (p.cash !== false) s.innerHTML += '<option value="Dinheiro na Entrega">💵 Dinheiro na Entrega</option>';
+      if (!s.options.length) s.innerHTML = '<option value="Dinheiro na Entrega">💵 Dinheiro na Entrega</option>';
+      if (id === 'order-payment' && !pixAutoAtivo && s.options.length > 1) s.selectedIndex = 1;
+    });
+  };
+
+  const updatePvTotal = () => $('pv-total-val').textContent = fmtBRL((parseNum($('prod-price').value || '24,90') * pvQty) + parseFloat($('pv-bairro')?.value || 0));
+  $('pv-qty-minus')?.addEventListener('click', () => { if (pvQty > 1) { $('pv-qty-val').textContent = --pvQty; updatePvTotal(); } });
+  $('pv-qty-plus')?.addEventListener('click', () => { $('pv-qty-val').textContent = ++pvQty; updatePvTotal(); });
+  $('pv-bairro')?.addEventListener('change', updatePvTotal);
+
+  $('btn-preview')?.addEventListener('click', () => {
+    const zf = $('store-zap-free').value.replace(/\D/g, ''); if (zf.length >= 10) storeWhatsapp = zf;
+    $('pv-store').textContent = $('store-name').value.trim() || 'Minha Loja'; $('pv-badge-cat').textContent = $('prod-cat').value.trim() || 'Categoria Principal';
+    $('pv-title-price').textContent = `${$('prod-name').value.trim() || 'Nome do Produto'} — ${fmtBRL($('prod-price').value || '24,90')}`; $('pv-desc').textContent = $('prod-desc').value.trim();
+    const l = $('logo-img'), p = $('prod-img'), hl = !l.classList.contains('hidden'), hp = !p.classList.contains('hidden');
+    $('pv-logo').src = hl ? l.src : ''; $('pv-logo').classList.toggle('hidden', !hl); $('pv-logo-fallback').classList.toggle('hidden', hl);
+    if (hp) $('pv-photo').src = p.src; $('pv-photo-box').classList.toggle('hidden', !hp);
+    pvQty = 1; $('pv-qty-val').textContent = '1'; populateSelectors(); updatePvTotal(); show('preview');
+  });
+  $('btn-back')?.addEventListener('click', () => show('editor'));
+
+  $('pv-btn-order')?.addEventListener('click', () => {
+    const zapInp = $('store-zap-free'), zapNum = (zapInp?.value || '').replace(/\D/g, '');
+    if (zapNum.length < 10) {
+      toast('Insira o seu número do WhatsApp na loja para receber o pedido teste!');
+      show('editor');
+      if (zapInp) { zapInp.classList.add('border-red-500', 'bg-red-50'); setTimeout(() => { zapInp.focus(); zapInp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150); }
+      return;
+    }
+    if (zapInp) zapInp.classList.remove('border-red-500', 'bg-red-50');
+    const store = $('store-name').value.trim() || 'Minha Loja', pName = $('prod-name').value.trim() || 'Nome do Produto';
+    const sub = parseNum($('prod-price').value || '24,90') * pvQty, bSel = $('pv-bairro'), bNome = bSel?.selectedOptions[0]?.dataset.nome || 'Centro', tx = parseFloat(bSel?.value || 0), tot = sub + tx;
+    const cli = $('pv-name-input')?.value.trim() || 'Cliente Teste', rua = $('pv-street')?.value.trim() || 'Rua Principal', numC = $('pv-number')?.value.trim() || '10', pay = $('pv-payment')?.value || 'Cartão na Entrega', obs = $('pv-obs')?.value.trim() || '';
+    const msg = `PEDIDO - ${store.toUpperCase()}\n\n[ITENS]\n${pvQty}x ${pName} - ${fmtBRL(sub)}\n\n[VALORES]\nSubtotal: ${fmtBRL(sub)}\nTaxa de entrega: ${tx > 0 ? fmtBRL(tx) : 'Grátis'}\nTOTAL: ${fmtBRL(tot)}\n\n[DADOS DO CLIENTE]\nNome: ${cli}\nEndereço: ${rua}, Nº ${numC} - ${bNome}\nPagamento: ${pay}${obs ? '\nObs: ' + obs : ''}`;
+    window.open(`https://wa.me/${zapNum.startsWith('55') ? zapNum : '55' + zapNum}?text=${encodeURIComponent(msg)}`, '_blank');
+  });
+
+  const promptPreZap = () => {
+    const zf = $('store-zap-free')?.value.replace(/\D/g, '');
+    if (zf && zf.length >= 10 && !$('pre-zap-input').value) $('pre-zap-input').value = zf;
+    $('wa-pre-modal').classList.replace('hidden', 'flex'); $('pre-zap-input').focus();
+  };
+  ['btn-subscribe', 'btn-activate'].forEach(id => $(id)?.addEventListener('click', promptPreZap));
+  $('wa-pre-close')?.addEventListener('click', () => $('wa-pre-modal').classList.replace('flex', 'hidden'));
+
+  $('btn-pre-zap-continue')?.addEventListener('click', async () => {
+    const val = $('pre-zap-input').value.replace(/\D/g, ''), pinVal = $('pre-pin-input').value.trim();
+    if (val.length < 10) return toast('Digite um WhatsApp válido.');
+    if (pinVal.length !== 6) return toast('Crie um PIN de 6 dígitos.');
+    const { data } = await sb.from('lojas').select('id').eq('config_extra->>pin', pinVal).limit(1);
+    if (data?.length) return toast('Este PIN já está em uso! Escolha outro.');
+    storeConfig.pin = pinVal; storeWhatsapp = val;
+    $('wa-pre-modal').classList.replace('flex', 'hidden'); $('pix-modal').classList.replace('hidden', 'flex');
+    $('pix-code').value = 'Gerando Pix...'; $('pix-qr').innerHTML = 'Carregando...';
+    try {
+      const res = await fetch('/api/criar-pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ storeName: $('store-name').value.trim() || 'Nova Loja' }) });
+      const d = await res.json(); if (!res.ok || !d.qr_code) throw new Error();
+      $('pix-code').value = d.qr_code; desenharQr($('pix-qr'), d, d.qr_code);
+      if (d.id) pixInterval = setInterval(async () => {
+        const st = await (await fetch(`/api/verificar-pix?id=${encodeURIComponent(d.id)}`)).json();
+        if (st.status === 'approved') {
+          clearInterval(pixInterval);
+          const nm = $('store-name').value.trim() || 'Minha Loja', l = $('logo-img'), ph = $('prod-img'), initP = [];
+          if ($('prod-name').value.trim() || !ph.classList.contains('hidden')) initP.push({ id: 1, paused: false, badge: '', addons: [], maxAddons: 0, name: $('prod-name').value.trim() || 'Produto 1', category: $('prod-cat').value.trim() || 'Categoria Principal', price: $('prod-price').value.trim() || '24,90', desc: $('prod-desc').value.trim(), img: ph.classList.contains('hidden') ? '' : ph.src });
+          const exp = new Date(); exp.setDate(exp.getDate() + 30); storeConfig.vencimento_plano = exp.toISOString(); storeConfig.whatsapp_pedidos = storeWhatsapp;
+          storeConfig.flash_parceiros_ativo = false; storeConfig.pedido_express_ativo = false; storeConfig.pedido_prioritario_ativo = false;
+          let fSlug = slug(nm); const { data: ex } = await sb.from('lojas').select('id').eq('slug', fSlug).limit(1); if (ex?.length) fSlug += '-' + Math.random().toString(36).substring(2, 6);
+          await sb.from('lojas').insert([{ nome: nm, slug: fSlug, logo_url: l.classList.contains('hidden') ? null : l.src, produtos: initP, whatsapp: storeWhatsapp, config_extra: storeConfig, status_tomada: 'ativo', valor_assinatura: 70.00 }]);
+          localStorage.setItem('flashpedidos_session', fSlug); window.location.href = '/painel.html';
+        }
+      }, 3000);
+    } catch (_) { toast('Erro ao gerar Pix.'); }
+  });
+  $('pix-close')?.addEventListener('click', () => { if (pixInterval) clearInterval(pixInterval); $('pix-modal').classList.replace('flex', 'hidden'); });
+  $('pix-copy')?.addEventListener('click', () => { navigator.clipboard.writeText($('pix-code').value); toast('Pix copiado!'); });
+
+  $('btn-do-login')?.addEventListener('click', async () => {
+    const pinVal = $('login-pin').value.trim(); if (pinVal.length !== 6) return toast('Digite o PIN de 6 dígitos.');
+    const btn = $('btn-do-login'); btn.textContent = 'Entrando...'; btn.disabled = true;
+    const { data } = await sb.from('lojas').select('*').eq('config_extra->>pin', pinVal).limit(1);
+    if (!data?.length) { btn.textContent = 'Entrar no Painel'; btn.disabled = false; return toast('PIN não encontrado.'); }
+    localStorage.setItem('flashpedidos_session', data[0].slug || slug(data[0].nome));
+    localStorage.setItem('flashpedidos_cache_store', JSON.stringify(data[0]));
+    window.location.href = '/painel.html';
+  });
+
+  // --------------------------------------------------------------------------
+  // CARDÁPIO DO CLIENTE (#LIVE)
+  // --------------------------------------------------------------------------
+  const getAddonsMap = pid => (selectedAddons[pid] = selectedAddons[pid] || {});
+  const getUnitTotal = p => { let b = parseNum(p.price), m = getAddonsMap(p.id); if (Array.isArray(p.addons)) Object.keys(m).forEach(i => { if (m[i] > 0 && p.addons[i]) b += m[i] * parseNum(p.addons[i].price); }); return b; };
+
+  $('btn-info-service-fee')?.addEventListener('click', (e) => { e.preventDefault(); $('info-service-fee-box')?.classList.toggle('hidden'); });
+
+  const syncCardButtons = (pid) => {
+    const qty = Number(cart[pid] || 0);
+    document.querySelectorAll(`[data-card-btn="${pid}"]`).forEach(btn => {
+      const baseStyle = btn.dataset.style || 'light';
+      btn.classList.remove('light', 'dark', 'in-cart');
+      if (qty > 0) {
+        btn.classList.add('in-cart');
+        btn.textContent = qty;
+      } else {
+        btn.classList.add(baseStyle);
+        btn.textContent = '+';
+      }
+    });
+  };
+
+  const syncBarraSacola = (qtdTotal, sub) => {
+    const bar = $('barra-sacola'); if (!bar) return;
+    const mostrar = qtdTotal > 0 && !orderBoxVisible;
+    bar.classList.toggle('hidden', !mostrar);
+    bar.classList.toggle('flex', mostrar);
+    $('sacola-qtd').textContent = qtdTotal > 0 ? `Ver sacola (${qtdTotal})` : 'Ver sacola';
+    $('sacola-subtotal').textContent = fmtBRL(sub);
+  };
+
+  const updateCartTotal = () => {
+    let sub = 0, qtdTotal = 0;
+    products.forEach(p => { if (!p.paused && (cart[p.id] || 0) > 0) { qtdTotal += cart[p.id]; sub += cart[p.id] * getUnitTotal(p); } });
+    const f = parseFloat($('order-bairro')?.value || 0);
+    const parceiroOn = isParceiroAtivo(), expressOn = isExpressDisponivel();
+    const isExpress = !!(expressOn && $('order-priority')?.checked);
+    const entregaAplicada = sub > 0 ? f : 0;
+    const taxaExpress = (sub > 0 && isExpress) ? 2.99 : 0;
+    const taxaServico = (sub > 0 && parceiroOn) ? 0.99 : 0;
+    const valorLoja = +(sub + entregaAplicada).toFixed(2);
+    const t = +(valorLoja + taxaExpress + taxaServico).toFixed(2);
+
+    $('cart-subtotal').textContent = fmtBRL(sub);
+    $('cart-fee').textContent = f > 0 ? fmtBRL(f) : 'Grátis';
+    $('cart-priority-row').classList.toggle('hidden', !taxaExpress);
+    $('cart-priority-row').classList.toggle('flex', !!taxaExpress);
+    if ($('cart-service-row')) {
+      $('cart-service-row').classList.toggle('hidden', !taxaServico);
+      $('cart-service-row').classList.toggle('flex', !!taxaServico);
+      if (!taxaServico) $('info-service-fee-box')?.classList.add('hidden');
+    }
+    $('cart-total').textContent = fmtBRL(t);
+    syncBarraSacola(qtdTotal, sub);
+    return { sub, f: entregaAplicada, valorLoja, t, isExpress, taxaExpress, taxaServico };
+  };
+  $('order-bairro')?.addEventListener('change', updateCartTotal);
+  $('order-priority')?.addEventListener('change', updateCartTotal);
+  $('order-payment')?.addEventListener('change', updateCartTotal);
+
+  if ('IntersectionObserver' in window && $('order-box')) {
+    new IntersectionObserver(([e]) => { orderBoxVisible = e.isIntersecting; updateCartTotal(); }, { threshold: 0.15 }).observe($('order-box'));
+  }
+
+  const quickAddProduct = (p, e) => {
+    if (e) e.stopPropagation();
+    const hasAdd = Array.isArray(p.addons) && p.addons.length > 0;
+    if (hasAdd) {
+      abrirModalProduto(p);
+      return;
+    }
+    cart[p.id] = (cart[p.id] || 0) + 1;
+    syncCardButtons(p.id);
+    updateCartTotal();
+  };
+
+  const abrirModalProduto = (p) => {
+    let tempQty = cart[p.id] > 0 ? cart[p.id] : 1;
+    const tempAddons = { ...getAddonsMap(p.id) }, maxAdd = Number(p.maxAddons) || 0;
+    const calcTempUnit = () => {
+      let b = parseNum(p.price);
+      if (Array.isArray(p.addons)) Object.keys(tempAddons).forEach(i => { if (tempAddons[i] > 0 && p.addons[i]) b += tempAddons[i] * parseNum(p.addons[i].price); });
+      return b;
+    };
+    const countTempAddons = () => Object.values(tempAddons).reduce((s, q) => s + (Number(q) || 0), 0);
+    const updBtn = () => {
+      $('mp-qty-val').textContent = tempQty;
+      $('mp-btn-confirm').textContent = tempQty === 0 ? 'Remover do pedido' : `${cart[p.id] > 0 ? 'Atualizar' : 'Adicionar'} • ${fmtBRL(calcTempUnit() * tempQty)}`;
+    };
+
+    $('mp-img-wrap').classList.toggle('hidden', !p.img);
+    $('mp-close-noimg').classList.toggle('hidden', !!p.img);
+    if (p.img) $('mp-img').src = p.img;
+    const hasB = !!(p.badge && p.badge.trim());
+    $('mp-badge').classList.toggle('hidden', !hasB); if (hasB) $('mp-badge').textContent = p.badge.trim();
+    $('mp-name').textContent = p.name;
+    $('mp-price').textContent = fmtBRL(p.price);
+    $('mp-desc').textContent = p.desc || '';
+    $('mp-desc').classList.toggle('hidden', !p.desc);
+
+    const hasAdd = Array.isArray(p.addons) && p.addons.length > 0;
+    $('mp-addons-wrap').classList.toggle('hidden', !hasAdd);
+    $('mp-addons-list').innerHTML = '';
+    if (hasAdd) {
+      $('mp-addons-limit').textContent = maxAdd > 0 ? `Máximo: ${maxAdd}` : 'Opcional';
+      p.addons.forEach((ad, idx) => {
+        tempAddons[idx] = tempAddons[idx] || 0;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 text-xs py-2 border-b border-slate-100 last:border-0';
+        row.innerHTML = `<div class="min-w-0 flex-1"><span class="font-bold text-slate-800 block">${escHtml(ad.name)}</span><span class="text-[11px] font-semibold text-slate-500">${parseNum(ad.price) > 0 ? '+ ' + fmtBRL(ad.price) : 'Grátis'}</span></div><div class="flex items-center gap-2"><button type="button" class="addon-qty-btn">-</button><span class="font-bold text-xs min-w-[16px] text-center">${tempAddons[idx]}</span><button type="button" class="addon-qty-btn">+</button></div>`;
+        const [bM, vS, bP] = row.lastChild.children;
+        bM.onclick = () => { if (tempAddons[idx] > 0) { vS.textContent = --tempAddons[idx]; updBtn(); } };
+        bP.onclick = () => { if (maxAdd > 0 && countTempAddons() >= maxAdd) return toast(`Máximo de ${maxAdd}.`); vS.textContent = ++tempAddons[idx]; if (tempQty === 0) tempQty = 1; updBtn(); };
+        $('mp-addons-list').appendChild(row);
+      });
+    }
+
+    $('mp-qty-minus').onclick = () => { if (tempQty > (cart[p.id] > 0 ? 0 : 1)) { tempQty--; updBtn(); } };
+    $('mp-qty-plus').onclick = () => { tempQty++; updBtn(); };
+    $('mp-btn-confirm').onclick = () => {
+      cart[p.id] = tempQty;
+      selectedAddons[p.id] = tempQty > 0 ? tempAddons : {};
+      syncCardButtons(p.id);
+      updateCartTotal();
+      $('modal-produto').classList.replace('flex', 'hidden');
+    };
+    updBtn();
+    $('modal-produto').classList.replace('hidden', 'flex');
+  };
+
+  const renderProductsView = () => {
+    const ativos = products.filter(p => !p.paused);
+    const q = normTxt(searchTerm);
+    const filtrados = q ? ativos.filter(p => normTxt(`${p.name} ${p.desc || ''} ${p.category || ''}`).includes(q)) : ativos;
+
+    const featSec = $('lv-featured-section'), featGrid = $('lv-featured-grid'), listBox = $('lv-list'), catsBar = $('lv-cats-bar');
+    featGrid.innerHTML = ''; listBox.innerHTML = '';
+
+    // 1) VITRINE MAIS VENDIDOS (GRADE 2 COLUNAS) — SÓ QUANDO NÃO ESTÁ BUSCANDO
+    let destaques = [];
+    if (!q && ativos.length > 0) {
+      const comSelo = ativos.filter(p => p.badge && p.badge.trim());
+      if (comSelo.length >= 2) {
+        destaques = comSelo.slice(0, 4);
+      } else if (comSelo.length === 1) {
+        const extra = ativos.find(p => p.id !== comSelo[0].id && p.img) || ativos.find(p => p.id !== comSelo[0].id);
+        destaques = extra ? [comSelo[0], extra] : [comSelo[0]];
+      } else {
+        const comFoto = ativos.filter(p => p.img);
+        if (comFoto.length >= 2) destaques = comFoto.slice(0, 2);
+      }
+    }
+
+    featSec.classList.toggle('hidden', !destaques.length);
+    destaques.forEach((p, idx) => {
+      const card = document.createElement('article');
+      card.className = 'featured-card';
+      const btnStyle = idx === 0 ? 'light' : 'light';
+      card.innerHTML = `
+        <div class="featured-img-box">
+          ${p.img ? `<img src="${p.img}" alt="${escHtml(p.name)}" loading="lazy">` : `<div class="h-full w-full flex items-center justify-center bg-slate-100 text-3xl">🍽️</div>`}
+          <button type="button" data-card-btn="${p.id}" data-style="${btnStyle}" aria-label="Adicionar ${escHtml(p.name)}" class="quick-add-btn ${btnStyle}">+</button>
+        </div>
+        <div class="pt-2">
+          <h3 class="font-extrabold text-[14.5px] text-slate-950 leading-snug line-clamp-1">${escHtml(p.name)}</h3>
+          ${p.desc ? `<p class="mt-0.5 text-[12px] font-medium text-slate-500 leading-snug line-clamp-2">${escHtml(p.desc)}</p>` : ''}
+          <p class="mt-1.5 font-extrabold text-[15px] text-slate-950">${fmtBRL(p.price)}</p>
+        </div>
+      `;
+      card.onclick = () => abrirModalProduto(p);
+      card.querySelector('[data-card-btn]').onclick = (e) => quickAddProduct(p, e);
+      featGrid.appendChild(card);
+      syncCardButtons(p.id);
+    });
+
+    // 2) CATEGORIAS E LISTA REFINADA
+    const grouped = {};
+    filtrados.forEach(p => (grouped[p.category || 'Cardápio'] = grouped[p.category || 'Cardápio'] || []).push(p));
+    const catNames = Object.keys(grouped);
+
+    // Pílulas de navegação rápida
+    catsBar.innerHTML = '';
+    if (!q && (destaques.length || catNames.length > 0)) {
+      const addPill = (label, targetId, isActive) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cat-pill' + (isActive ? ' active' : '');
+        b.textContent = label;
+        b.onclick = () => {
+          catsBar.querySelectorAll('.cat-pill').forEach(el => el.classList.remove('active'));
+          b.classList.add('active');
+          const el = $(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        catsBar.appendChild(b);
+      };
+      if (destaques.length) addPill('🔥 Destaques', 'lv-featured-section', true);
+      catNames.forEach((cat, idx) => addPill(cat, `cat-sec-${idx}`, !destaques.length && idx === 0));
+    }
+
+    if (!catNames.length) {
+      listBox.innerHTML = `<div class="rounded-2xl bg-white border border-slate-100 p-6 text-center text-sm font-semibold text-slate-500">Nenhum produto encontrado para "${escHtml(searchTerm)}".</div>`;
+      return;
+    }
+
+    catNames.forEach((cat, idx) => {
+      const sect = document.createElement('div');
+      sect.id = `cat-sec-${idx}`;
+      sect.className = 'scroll-mt-4';
+      sect.innerHTML = `<h3 class="font-extrabold text-[13px] uppercase tracking-wider text-slate-900 mb-3">${escHtml(cat)}</h3>`;
+      const stack = document.createElement('div');
+      stack.className = 'space-y-3';
+
+      grouped[cat].forEach(p => {
+        const hasBadge = !!(p.badge && p.badge.trim());
+        const art = document.createElement('article');
+        art.className = 'prod-card flex gap-3.5 items-center cursor-pointer';
+        art.innerHTML = `
+          <div class="min-w-0 flex-1 pr-1">
+            ${hasBadge ? `<span class="inline-block mb-1 rounded-full bg-amber-50 border border-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-800">${escHtml(p.badge.trim())}</span>` : ''}
+            <h4 class="font-extrabold text-slate-950 text-[15.5px] leading-snug">${escHtml(p.name)}</h4>
+            ${p.desc ? `<p class="mt-1 text-[12.5px] font-medium text-slate-500 line-clamp-2 leading-relaxed">${escHtml(p.desc)}</p>` : ''}
+            <p class="mt-2 font-extrabold text-[15.5px] text-slate-950">${fmtBRL(p.price)}</p>
+          </div>
+          ${p.img
+            ? `<div class="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/5">
+                 <img src="${p.img}" alt="${escHtml(p.name)}" loading="lazy" class="h-full w-full object-cover">
+                 <button type="button" data-card-btn="${p.id}" data-style="dark" aria-label="Adicionar ${escHtml(p.name)}" class="quick-add-btn dark !w-8 !h-8 !text-base !bottom-1.5 !right-1.5">+</button>
+               </div>`
+            : `<div class="relative shrink-0">
+                 <button type="button" data-card-btn="${p.id}" data-style="dark" aria-label="Adicionar ${escHtml(p.name)}" class="quick-add-btn dark !static !w-9 !h-9 !text-lg">+</button>
+               </div>`
+          }
+        `;
+        art.onclick = () => abrirModalProduto(p);
+        art.querySelector('[data-card-btn]').onclick = (e) => quickAddProduct(p, e);
+        stack.appendChild(art);
+        syncCardButtons(p.id);
+      });
+
+      sect.appendChild(stack);
+      listBox.appendChild(sect);
+    });
+  };
+
+  $('lv-search')?.addEventListener('input', (e) => {
+    searchTerm = e.target.value || '';
+    const clr = $('lv-search-clear');
+    if (clr) { clr.classList.toggle('hidden', !searchTerm); clr.classList.toggle('flex', !!searchTerm); }
+    renderProductsView();
+  });
+  $('lv-search-clear')?.addEventListener('click', () => {
+    searchTerm = '';
+    if ($('lv-search')) $('lv-search').value = '';
+    $('lv-search-clear')?.classList.replace('flex', 'hidden');
+    renderProductsView();
+  });
+
+  const renderCustomerCatalog = (storeData) => {
+    storeId = storeData.id; currentSlug = storeData.slug || slug(storeData.nome || ''); storeWhatsapp = storeData.whatsapp || '';
+    products = Array.isArray(storeData.produtos) ? storeData.produtos : [];
+    if (storeData.config_extra) storeConfig = Object.assign(storeConfig, storeData.config_extra);
+    const nomeLoja = storeData.nome || 'Loja';
+    $('lv-store').textContent = nomeLoja;
+    if ($('lv-search')) $('lv-search').placeholder = `Buscar em ${nomeLoja}`;
+    if (storeData.logo_url) { $('lv-logo').src = storeData.logo_url; $('lv-logo').classList.remove('hidden'); $('lv-logo-fb').classList.add('hidden'); }
+
+    // CAPA ESTILO APP (OPCIONAL)
+    const bannerUrl = storeConfig.banner_url || storeData.banner_url || '';
+    if (bannerUrl) {
+      $('lv-banner').src = bannerUrl;
+      $('lv-banner-wrap').classList.remove('hidden');
+      $('lv-header').classList.remove('pt-5');
+      $('lv-header').classList.add('-mt-10', 'pt-0');
+    } else {
+      $('lv-banner-wrap').classList.add('hidden');
+      $('lv-header').classList.add('pt-5');
+      $('lv-header').classList.remove('-mt-10', 'pt-0');
+    }
+
+    if ($('order-obs') && storeConfig.obsPlaceholder) $('order-obs').placeholder = storeConfig.obsPlaceholder;
+
+    const expressVisivel = isExpressDisponivel();
+    $('order-priority-box').classList.toggle('hidden', !expressVisivel);
+    if (!expressVisivel && $('order-priority')) $('order-priority').checked = false;
+    populateSelectors();
+
+    products.filter(p => !p.paused).forEach(p => { cart[p.id] = 0; getAddonsMap(p.id); });
+    searchTerm = '';
+    if ($('lv-search')) $('lv-search').value = '';
+    $('lv-search-clear')?.classList.add('hidden');
+
+    renderProductsView();
+    updateCartTotal();
+    atualizarStatusLoja();
+    show('live');
+  };
+
+  setInterval(() => { if (!$('live')?.classList.contains('hidden')) atualizarStatusLoja(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live')?.classList.contains('hidden')) atualizarStatusLoja(); });
+
+  let pixOrderPoll = null;
+  const gravarPedidoENotificar = async (payLabel) => {
+    const num = storeConfig.whatsapp_pedidos || storeWhatsapp, nI = $('order-name'), pI = $('order-phone'), sI = $('order-street'), numI = $('order-number');
+    const cliPhoneDigits = (pI?.value || '').replace(/\D/g, ''), cliPhoneDisplay = (pI?.value || '').trim();
+    const it = products.filter(p => !p.paused && (cart[p.id] || 0) > 0);
+    const { sub, f, valorLoja, t, isExpress, taxaExpress, taxaServico } = updateCartTotal();
+    const bNome = $('order-bairro')?.selectedOptions[0]?.dataset.nome || 'Padrão', endStr = `${sI.value.trim()}, Nº ${numI.value.trim()} - ${bNome}`, obs = $('order-obs')?.value.trim() || '';
+
+    let msg = `${isExpress ? '⚡ PEDIDO EXPRESS (PASSAR NA FRENTE)\n' : ''}PEDIDO - ${($('lv-store').textContent || 'LOJA').toUpperCase()}\n\n[ITENS]`;
+    it.forEach(p => { msg += `\n${cart[p.id]}x ${p.name} - ${fmtBRL(cart[p.id] * getUnitTotal(p))}`; const m = getAddonsMap(p.id); if (Array.isArray(p.addons)) p.addons.forEach((ad, i) => { if (m[i] > 0) msg += `\n + ${m[i]}x ${ad.name}`; }); });
+    msg += `\n\n[VALORES]\nSubtotal: ${fmtBRL(sub)}\nTaxa de entrega: ${f > 0 ? fmtBRL(f) : 'Grátis'}${taxaServico > 0 ? `\nTaxa de Serviço: + ${fmtBRL(taxaServico)}` : ''}${isExpress ? `\n⚡ Pedido Express: + ${fmtBRL(taxaExpress)}` : ''}\nTOTAL: ${fmtBRL(t)}\n\n[CLIENTE]\nNome: ${nI.value.trim()}${cliPhoneDisplay ? '\nWhatsApp: ' + cliPhoneDisplay : ''}\nEndereço: ${endStr}\nPagamento: ${payLabel}${obs ? '\nObs: ' + obs : ''}`;
+
+    const novoPedido = {
+      id: Date.now(), data: new Date().toISOString(), valor: t, subtotal: sub, taxa: f, valor_loja: valorLoja,
+      prioritario: isExpress, pedido_express: isExpress, valor_express: taxaExpress, taxa_servico: taxaServico > 0, valor_servico: taxaServico,
+      cliente: nI.value.trim(), telefone_cliente: cliPhoneDigits, endereco: endStr, pagamento: payLabel, obs,
+      itens: it.map(p => ({ qtd: cart[p.id], nome: p.name, addons: (p.addons || []).map((ad, i) => ({ name: ad.name, price: ad.price, qtd: getAddonsMap(p.id)[i] || 0 })).filter(a => a.qtd > 0), totalLinha: cart[p.id] * getUnitTotal(p) }))
+    };
+
+    const { data: fresh } = await sb.from('lojas').select('config_extra').eq('id', storeId).limit(1);
+    const cfg = fresh?.[0]?.config_extra || storeConfig; (cfg.pedidos = cfg.pedidos || []).push(novoPedido);
+    await sb.from('lojas').update({ config_extra: cfg }).eq('id', storeId);
+    setTimeout(() => fetch('/api/notificar-loja', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'disparar', loja_id: storeId, loja_slug: currentSlug }) }).catch(() => {}), 800);
+    return `https://wa.me/${num.startsWith('55') ? num : '55' + num}?text=${encodeURIComponent(msg)}`;
+  };
+
+  $('btn-send-whatsapp')?.addEventListener('click', async () => {
+    if (!atualizarStatusLoja()) return toast('A loja está fechada no momento.');
+    const nI = $('order-name'), pI = $('order-phone'), sI = $('order-street'), numI = $('order-number');
+    if (!nI.value.trim() || !sI.value.trim() || !numI.value.trim()) return toast('Preencha seu nome e endereço.');
+    if ((pI?.value || '').replace(/\D/g, '').length < 10) { pI?.focus(); return toast('Digite seu WhatsApp com DDD.'); }
+    const it = products.filter(p => !p.paused && (cart[p.id] || 0) > 0); if (!it.length) return toast('Adicione 1 item.');
+    const { sub, t, isExpress } = updateCartTotal(), minV = parseNum(storeConfig.pedido_minimo);
+    if (minV > 0 && sub < minV) return toast(`Pedido mínimo: ${fmtBRL(minV)}.`);
+    const pay = $('order-payment')?.value || 'Dinheiro na Entrega';
+
+    if (pay === 'Pix Automático') {
+      const optPix = $('order-payment')?.selectedOptions?.[0];
+      if (optPix && optPix.dataset.ativo === '0') return toast('Esta loja ainda não ativou o Pix Automático. Escolha Pix Manual ou pagamento na entrega.');
+      if (sub < 14) return toast('Pedido mínimo de R$ 14,00 para Pix Automático. Adicione mais itens ou pague na entrega.');
+      const btn = $('btn-send-whatsapp'), old = btn.innerHTML; btn.disabled = true; btn.textContent = 'Gerando QR Code Pix...';
+      try {
+        const res = await fetch('/api/criar-pix-pedido', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ loja_slug: currentSlug, valor: t, prioritario: isExpress, pedido_express: isExpress, cliente_nome: nI.value.trim() }) });
+        const data = await res.json(); btn.disabled = false; btn.innerHTML = old;
+        const brCode = data.qr_code || data.brCode; if (!res.ok || !brCode) return alert(data.error || 'Erro ao gerar Pix.');
+        $('pix-online-aguardando').classList.remove('hidden'); $('pix-online-aprovado').classList.add('hidden');
+        desenharQr($('pix-online-qr-box'), data, brCode); $('pix-online-valor-txt').textContent = 'Total: ' + fmtBRL(t);
+        $('btn-copiar-pix-online').onclick = () => { navigator.clipboard.writeText(brCode); toast('Código Pix Copiado!'); };
+        $('modal-pix-online').classList.replace('hidden', 'flex');
+        const pid = data.payment_id || data.correlationID || data.id;
+        if (pixOrderPoll) clearInterval(pixOrderPoll);
+        if (pid) pixOrderPoll = setInterval(async () => {
+          const st = await (await fetch(`/api/verificar-pix-pedido?payment_id=${encodeURIComponent(pid)}&loja_slug=${encodeURIComponent(currentSlug)}`)).json();
+          if (st.status === 'approved' || st.status === 'COMPLETED') {
+            clearInterval(pixOrderPoll); $('pix-online-aguardando').classList.add('hidden'); $('pix-online-aprovado').classList.remove('hidden');
+            const link = await gravarPedidoENotificar('Pix Automático (PAGO ✅)'); $('btn-ir-whatsapp-pago').href = link; window.open(link, '_blank');
+          }
+        }, 3000);
+      } catch (_) { btn.disabled = false; btn.innerHTML = old; alert('Erro ao gerar Pix.'); }
+      return;
+    }
+    $('confirmar-valor-total').textContent = fmtBRL(t); $('modal-confirmar-pedido').classList.replace('flex', 'hidden');
+    $('modal-confirmar-pedido').classList.replace('hidden', 'flex');
+    $('btn-sim-confirmar').onclick = async () => { $('modal-confirmar-pedido').classList.replace('flex', 'hidden'); window.open(await gravarPedidoENotificar(pay), '_blank'); };
+  });
+  $('btn-cancelar-pix-online')?.addEventListener('click', () => { if (pixOrderPoll) clearInterval(pixOrderPoll); $('modal-pix-online').classList.replace('flex', 'hidden'); });
+
+  const urlParams = new URLSearchParams(window.location.search), pathSlug = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '');
+  const lojaParam = urlParams.get('loja') || (pathSlug && pathSlug !== 'index.html' ? pathSlug : null);
+  if (lojaParam) {
+    sb.from('lojas').select('*').then(({ data }) => {
+      const found = (data || []).find(r => slug(r.slug || r.nome || '') === slug(lojaParam));
+      if (found) renderCustomerCatalog(found); else { toast('Loja não encontrada.'); $('paywall').classList.replace('hidden', 'flex'); $('editor').classList.remove('hidden'); }
+    });
+  } else { $('paywall').classList.replace('hidden', 'flex'); $('editor').classList.remove('hidden'); }
+})();
+</script>
+</body>
+</html>
